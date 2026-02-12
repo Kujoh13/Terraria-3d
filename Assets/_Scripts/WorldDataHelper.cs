@@ -1,0 +1,166 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+
+public static class WorldDataHelper
+{
+    public static Vector3Int ChunkPositionFromBlockCoords(World world, Vector3Int worldPosition)
+    {
+        return new Vector3Int
+        {
+            x = Mathf.FloorToInt(worldPosition.x / (float)world.chunkSize) * world.chunkSize,
+            y = Mathf.FloorToInt(worldPosition.y / (float)world.chunkHeight) * world.chunkHeight,
+            z = Mathf.FloorToInt(worldPosition.z / (float)world.chunkSize) * world.chunkSize,
+        };
+    }
+
+    public static List<Vector3Int> GetChunkPositionsAroundPlayer(World world, Vector3Int playerPosition)
+    {
+        int startX = playerPosition.x - (world.chunkRenderDistance) * world.chunkSize;
+        int startZ = playerPosition.z - (world.chunkRenderDistance) * world.chunkSize;
+        int endX = playerPosition.x + (world.chunkRenderDistance) * world.chunkSize;
+        int endZ = playerPosition.z + (world.chunkRenderDistance) * world.chunkSize;
+
+        List<Vector3Int> chunkPositionToCreate = new List<Vector3Int>();
+        for (int x = startX; x <= endX; x += world.chunkSize)
+        {
+            for (int z = startZ; z <=  endZ; z += world.chunkSize)
+            {
+                var chunkPos = WorldDataHelper.ChunkPositionFromBlockCoords(world, new Vector3Int(x, 0, z));
+                chunkPositionToCreate.Add(chunkPos);
+                if (x >= playerPosition.x - world.chunkSize
+                    && x <= playerPosition.x + world.chunkSize
+                    && z >= playerPosition.z - world.chunkSize
+                    && z <= playerPosition.z + world.chunkSize)
+                {
+                    ///render y-chunks around and below to player
+                    ///need to change code after sky islands
+                    for (int y = -world.chunkHeight; y >= playerPosition.y - world.chunkHeight * 2; y -= world.chunkHeight)
+                    {
+                        chunkPos = ChunkPositionFromBlockCoords(world, new Vector3Int(x, y, z));
+                        chunkPositionToCreate.Add(chunkPos);
+                    }
+                }
+            }
+        }
+
+        return chunkPositionToCreate;
+    }
+
+    public static List<Vector3Int> GetDataPositionsAroundPlayer(World world, Vector3Int playerPosition)
+    {
+        int startX = playerPosition.x - (world.chunkRenderDistance + 1) * world.chunkSize;
+        int startZ = playerPosition.z - (world.chunkRenderDistance + 1) * world.chunkSize;
+        int endX = playerPosition.x + (world.chunkRenderDistance + 1) * world.chunkSize;
+        int endZ = playerPosition.z + (world.chunkRenderDistance + 1) * world.chunkSize;
+
+        List<Vector3Int> chunkDataPositionToCreate = new List<Vector3Int>();
+        for (int x = startX; x <= endX; x += world.chunkSize)
+        {
+            for (int z = startZ; z <= endZ; z += world.chunkSize)
+            {
+                var chunkPos = WorldDataHelper.ChunkPositionFromBlockCoords(world, new Vector3Int(x, 0, z));
+                chunkDataPositionToCreate.Add(chunkPos);
+                if (x >= playerPosition.x - world.chunkSize
+                    && x <= playerPosition.x + world.chunkSize
+                    && z >= playerPosition.z - world.chunkSize
+                    && z <= playerPosition.z + world.chunkSize)
+                {
+                    ///render y-chunks around and below to player
+                    ///need to change code after sky islands
+                    for (int y = -world.chunkHeight; y >= playerPosition.y - world.chunkHeight * 2; y -= world.chunkHeight)
+                    {
+                        chunkPos = ChunkPositionFromBlockCoords(world, new Vector3Int(x, y, z));
+                        chunkDataPositionToCreate.Add(chunkPos);
+                    }
+                }
+            }
+        }
+
+        return chunkDataPositionToCreate;
+    }
+
+    public static List<Vector3Int> SelectDataPositionsToCreate(WorldData worldData, List<Vector3Int> allChunkDataPositionsNeeded, Vector3Int playerPosition)
+    {
+        return allChunkDataPositionsNeeded
+            .Where(pos => worldData.chunkDataDictionary.ContainsKey(pos) == false)
+            .OrderBy(pos => (pos - playerPosition).sqrMagnitude)
+            .ToList();
+    }
+
+    public static List<Vector3Int> SelectPositionsToCreate(WorldData worldData, List<Vector3Int> allChunkPositionsNeeded, Vector3Int playerPosition)
+    {
+        return allChunkPositionsNeeded
+            .Where(pos => worldData.chunkDictionary.ContainsKey(pos) == false)
+            .OrderBy(pos => (pos - playerPosition).sqrMagnitude)
+            .ToList();
+    }
+
+    public static List<Vector3Int> GetUnneededChunks(WorldData worldData, List<Vector3Int> allChunkPositionsNeeded)
+    {
+        List<Vector3Int> positionsToRemove = new List<Vector3Int>();
+        foreach (var pos in worldData.chunkDictionary.Keys
+            .Where(pos => allChunkPositionsNeeded.Contains(pos) == false))
+        {
+            if (worldData.chunkDictionary.ContainsKey(pos))
+            {
+                positionsToRemove.Add(pos);
+            }
+        }
+
+        return positionsToRemove;
+    }
+
+    public static List<Vector3Int> GetUnneededData(WorldData worldData, List<Vector3Int> allChunkDataPositionsNeeded)
+    {
+        return worldData.chunkDataDictionary.Keys
+            .Where(pos => allChunkDataPositionsNeeded.Contains(pos) == false && worldData.chunkDataDictionary[pos].modifiedByPlayer == false)
+            .ToList();
+    }
+
+    public static void RemoveChunk(World world, Vector3Int pos)
+    {
+        ChunkRenderer chunkRenderer = null;
+        if (world.worldData.chunkDictionary.TryGetValue(pos, out chunkRenderer))
+        {
+            world.worldRenderer.RemoveChunk(chunkRenderer);
+            world.worldData.chunkDictionary.Remove(pos);
+        }
+    }
+
+    public static void RemoveChunkData(World world, Vector3Int pos)
+    {
+        world.worldData.chunkDataDictionary.Remove(pos);
+    }
+
+    public static void SetBlock(World worldReference, Vector3Int worldBlockPosition, BlockType blockType)
+    {
+        ChunkData chunkData = GetChunkData(worldReference, worldBlockPosition);
+        if (chunkData != null)
+        {
+            Vector3Int localPosition = Chunk.GetBlockInChunkCoordinates(chunkData, worldBlockPosition);
+            Chunk.SetBlock(chunkData, localPosition, blockType);
+        }
+    }
+
+    public static ChunkData GetChunkData(World worldReference, Vector3Int worldBlockPosition)
+    {
+        Vector3Int chunkPosition = ChunkPositionFromBlockCoords(worldReference, worldBlockPosition);
+
+        ChunkData containerChunk = null;
+
+        worldReference.worldData.chunkDataDictionary.TryGetValue(chunkPosition, out containerChunk);
+
+        return containerChunk;
+    }
+
+    public static ChunkRenderer GetChunk(World worldReference, Vector3Int worldPosition)
+    {
+        if (worldReference.worldData.chunkDictionary.ContainsKey(worldPosition))
+        {
+            return worldReference.worldData.chunkDictionary[worldPosition];
+        }
+        return null;
+    }
+}
