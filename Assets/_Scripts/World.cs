@@ -7,8 +7,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.Events;
-using static UnityEditor.PlayerSettings;
-using static UnityEngine.Mesh;
 
 public class World : MonoBehaviour
 {
@@ -241,6 +239,46 @@ public class World : MonoBehaviour
 
         chunkRenderer.UpdateChunk();
         return true;
+    }
+
+    public bool PlaceBlock(RaycastHit hit, BlockType blockType)
+    {
+        Vector3Int pos = GetBlockPos(hit) + Vector3Int.RoundToInt(hit.normal);
+        Vector3Int chunkPos = WorldDataHelper.ChunkPositionFromBlockCoords(this, pos);
+        ChunkRenderer chunkRenderer = WorldDataHelper.GetChunk(this, chunkPos);
+        if (chunkRenderer == null) 
+            return false;
+
+        Debug.Log("position is " + (pos - Vector3Int.RoundToInt(hit.normal)));
+        Debug.Log("position place is " + pos);
+        Debug.Log(blockType);
+
+        WorldDataHelper.SetBlock(chunkRenderer.ChunkData.worldReference, pos, blockType);
+        chunkRenderer.ModifiedByPlayer = true;
+
+        if (Chunk.IsOnEdge(chunkRenderer.ChunkData, pos))
+        {
+            List<ChunkData> neighbourDataList = Chunk.GetEdgeNeighbourChunk(chunkRenderer.ChunkData, pos);
+            foreach (ChunkData neighbourData in neighbourDataList)
+            {
+                ChunkRenderer chunkToUpdate = WorldDataHelper.GetChunk(neighbourData.worldReference, neighbourData.worldPosition);
+                if (chunkToUpdate != null)
+                    chunkToUpdate.UpdateChunk();
+            }
+        }
+
+        chunkRenderer.UpdateChunk();
+        return true;
+    }
+
+    public BlockType GetBlockType(RaycastHit hit)
+    {
+        ChunkRenderer chunkRenderer = hit.collider.GetComponent<ChunkRenderer>();
+        if (chunkRenderer == null)
+            return BlockType.Nothing;
+
+        Vector3Int pos = GetBlockPos(hit);
+        return GetBlockFromChunkCoordinates(chunkRenderer.ChunkData, pos.x, pos.y, pos.z);
     }
 
     private Vector3Int GetBlockPos(RaycastHit hit)

@@ -3,7 +3,7 @@ using UnityEngine;
 
 public class PlayerInput : MonoBehaviour
 {
-    public event Action OnMouseClick, OnStartGrapple, OnStopGrapple;
+    public event Action OnMouseLeftClick, OnMouseRightClick, OnStartGrapple, OnStopGrapple;
 
     public bool RunningPressed {  get; private set; }   
     public Vector3 MovementInput { get; private set; }
@@ -63,7 +63,11 @@ public class PlayerInput : MonoBehaviour
     {
         if (Input.GetMouseButtonDown(0))
         {
-            OnMouseClick?.Invoke();
+            OnMouseLeftClick?.Invoke();
+        }
+        if (Input.GetMouseButtonDown(1))
+        {
+            OnMouseRightClick?.Invoke();
         }
     }
 

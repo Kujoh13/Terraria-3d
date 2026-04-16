@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aad897247631a9d4880ceb1a6fd139b0, type: 3}
+  m_Name: Copper Pickaxe
+  m_EditorClassIdentifier: Assembly-CSharp::ToolData
+  id: 22
+  itemName: Copper Pickaxe
+  description: 
+  maxStack: 1
+  row: 2
+  col: 6
+  recipe:
+  - id: 13
+    amount: 8
+  - id: 6
+    amount: 4
+  craftingStation: 0
+  damage: 4
+  attackSpeed: 23
+  range: 0
+  power: 35
+  weaponBehaviour: {fileID: 0}
+  weaponPrefab: {fileID: 0}
+  weaponType: 0

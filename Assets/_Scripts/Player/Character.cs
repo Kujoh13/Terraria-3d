@@ -10,7 +10,7 @@ public class Character : MonoBehaviour
     [SerializeField]
     private PlayerMovement playerMovement;
 
-    public float interactionRayLength = 5;
+    public static float interactionRayLength = 5;
 
     public LayerMask groundMask;
 
@@ -36,24 +36,30 @@ public class Character : MonoBehaviour
 
     private void Start()
     {
-        playerInput.OnMouseClick += HandleMouseClick;
+        playerInput.OnMouseLeftClick += HandleMouseLeftClick;
+        playerInput.OnMouseRightClick += HandleMouseRightClick;
         playerInput.OnStartGrapple += HandleStartGrapple;
         playerInput.OnStopGrapple += HandleStopGrapple;
     }
 
-    private void HandleMouseClick()
+    private void HandleMouseLeftClick()
+    {
+        InventoryManager.Instance.HandleLeftClick(mainCamera, world, groundMask, groundMask);
+    }
+
+    private void HandleMouseRightClick()
     {
         Ray playerRay = new Ray(mainCamera.transform.position, mainCamera.transform.forward);
         RaycastHit hit;
         if (Physics.Raycast(playerRay, out hit, interactionRayLength, groundMask))
         {
-            ModifyTerrain(hit);
+            if (ItemDataManager.itemToBlockDictionary.ContainsKey(InventoryManager.Instance.GetCurrentItemId()))
+            {
+                BlockType type = ItemDataManager.itemToBlockDictionary[InventoryManager.Instance.GetCurrentItemId()];
+                world.PlaceBlock(hit, type);
+                InventoryManager.Instance.PlaceBlock();
+            }
         }
-    }
-
-    private void ModifyTerrain(RaycastHit hit)
-    {
-        world.SetBlock(hit, BlockType.Air);
     }
 
     private void HandleFlyClick()

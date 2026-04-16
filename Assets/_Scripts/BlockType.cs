@@ -15,7 +15,6 @@ public enum BlockType
     Grass_Mud,
     Ice,
     Snow,
-    Wood,
     Cactus,
     Cactus_Top,
     Jungle_Tree_Trunk,

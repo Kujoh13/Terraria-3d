@@ -1,6 +1,6 @@
 using UnityEngine;
 
-public class ItemDataSO
+public class CutTree
 {
     
 }
