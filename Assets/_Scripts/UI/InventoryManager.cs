@@ -100,6 +100,10 @@ public class InventoryManager : MonoBehaviour
                 UpdateItemInHand();
             }
         }
+        if (clickedSlot == inventorySlots[currentItemPosition])
+        {
+            UpdateObjectInHand();
+        }
     }
 
     private void TestInventory()
