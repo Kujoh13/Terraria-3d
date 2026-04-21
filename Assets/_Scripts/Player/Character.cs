@@ -1,8 +1,10 @@
 using System;
+using System.Collections;
 using UnityEngine;
 
 public class Character : MonoBehaviour
 {
+    public static Character Instance;
     [SerializeField]
     private Camera mainCamera;
     [SerializeField]
@@ -10,13 +12,15 @@ public class Character : MonoBehaviour
     [SerializeField]
     private PlayerMovement playerMovement;
 
+    [SerializeField] private Transform characterHand;
+    [SerializeField] private float switchDuration = 0.15f;
+    [SerializeField] private Vector3 hiddenOffset = new Vector3(0, -0.3f, 0);
+
     public static float interactionRayLength = 5;
 
     public LayerMask groundMask;
 
-    public bool fly = false;
-
-    public float maxDistance = 10f;
+    public float grappleDistance = 10f;
     public float pullSpeed = 15f;
     private bool isGrappling = false;
     private Vector3 grapplePoint;
@@ -26,6 +30,7 @@ public class Character : MonoBehaviour
 
     private void Awake()
     {
+        Instance = this;
         if (mainCamera == null)
             mainCamera = Camera.main;
         playerInput = GetComponent<PlayerInput>();
@@ -40,6 +45,7 @@ public class Character : MonoBehaviour
         playerInput.OnMouseRightClick += HandleMouseRightClick;
         playerInput.OnStartGrapple += HandleStartGrapple;
         playerInput.OnStopGrapple += HandleStopGrapple;
+        InventoryManager.Instance.UpdatePlayer(this);
     }
 
     private void HandleMouseLeftClick()
@@ -49,30 +55,14 @@ public class Character : MonoBehaviour
 
     private void HandleMouseRightClick()
     {
-        Ray playerRay = new Ray(mainCamera.transform.position, mainCamera.transform.forward);
-        RaycastHit hit;
-        if (Physics.Raycast(playerRay, out hit, interactionRayLength, groundMask))
-        {
-            if (ItemDataManager.itemToBlockDictionary.ContainsKey(InventoryManager.Instance.GetCurrentItemId()))
-            {
-                BlockType type = ItemDataManager.itemToBlockDictionary[InventoryManager.Instance.GetCurrentItemId()];
-                world.PlaceBlock(hit, type);
-                InventoryManager.Instance.PlaceBlock();
-            }
-        }
-    }
-
-    private void HandleFlyClick()
-    {
-        fly = !fly;
-        Debug.Log("fly");
+        InventoryManager.Instance.HandleRightClick(mainCamera, world, groundMask);
     }
 
     private void HandleStartGrapple()
     {
         Ray ray = new Ray(mainCamera.transform.position, mainCamera.transform.forward);
 
-        if (Physics.Raycast(ray, out RaycastHit hit, maxDistance, groundMask))
+        if (Physics.Raycast(ray, out RaycastHit hit, grappleDistance, groundMask))
         {
             grapplePoint = hit.point;
             isGrappling = true;
@@ -88,7 +78,6 @@ public class Character : MonoBehaviour
         lr.SetPosition(0, transform.position);
         lr.SetPosition(1, grapplePoint);
     }
-
 
     private void HandleStopGrapple()
     {
@@ -118,5 +107,75 @@ public class Character : MonoBehaviour
             }
 
         }
+    }
+
+    public void Knockback(Vector3 direction)
+    {
+        playerMovement.Knockback(direction);
+    }
+
+    private Coroutine switchRoutine;
+    private bool isSwitching;
+
+    public void SetObjectInHand(GameObject obj)
+    {
+        if (switchRoutine != null)
+            StopCoroutine(switchRoutine);
+
+        switchRoutine = StartCoroutine(SwitchRoutine(obj));
+    }
+
+    private IEnumerator SwitchRoutine(GameObject newObjPrefab)
+    {
+        isSwitching = true;
+
+        Transform current = characterHand.childCount > 0 ? characterHand.GetChild(0) : null;
+
+        // Step 1: Move current item DOWN (only if it's not already down)
+        if (current != null)
+        {
+            yield return MoveLocal(current, hiddenOffset, switchDuration);
+            Destroy(current.gameObject);
+        }
+
+        // Step 2: If null stop here (no raise up)
+        if (newObjPrefab == null)
+        {
+            isSwitching = false;
+            yield break;
+        }
+
+        // Step 3: Spawn new item ALREADY DOWN
+        GameObject newObj = Instantiate(newObjPrefab, characterHand);
+        newObj.transform.localPosition = hiddenOffset;
+        newObj.transform.localRotation = Quaternion.identity;
+
+        // Step 4: Raise up ONLY if not interrupted
+        yield return MoveLocal(newObj.transform, Vector3.zero, switchDuration);
+
+        isSwitching = false;
+    }
+
+    private IEnumerator MoveLocal(Transform target, Vector3 targetPos, float duration)
+    {
+        Vector3 start = target.localPosition;
+        float time = 0f;
+
+        while (time < duration)
+        {
+            // If target got destroyed mid-animation, stop
+            if (target == null)
+                yield break;
+
+            time += Time.deltaTime;
+            float t = time / duration;
+            t = Mathf.SmoothStep(0, 1, t);
+
+            target.localPosition = Vector3.Lerp(start, targetPos, t);
+            yield return null;
+        }
+
+        if (target != null)
+            target.localPosition = targetPos;
     }
 }

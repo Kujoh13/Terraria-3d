@@ -13,6 +13,8 @@ public class World : MonoBehaviour
     public int mapSizeInChunks = 6;
     public int chunkSize = 16, chunkHeight = 100;
     public int chunkRenderDistance = 8;
+    public static int projectileLimit = 100;
+    public static int mobLimit = 16;
 
     public WorldRenderer worldRenderer;
 
@@ -25,6 +27,13 @@ public class World : MonoBehaviour
 
     public WorldData worldData {  get; private set; }
     public bool IsWorldCreated { get; private set; }
+
+    public Transform projectileTransform { get; private set; }
+
+    public static List<Transform> projectiles = new List<Transform>();
+    public static List<Transform> mobs = new List<Transform>();
+
+    public GameObject mobPrefab;
 
     private void Awake()
     {
@@ -305,6 +314,54 @@ public class World : MonoBehaviour
     public void OnDisable()
     {
         tasktokenSource.Cancel();
+    }
+
+    public static void AddMob(Transform mob)
+    {
+        if (mobs.Count < mobLimit)
+        {
+            mobs.Add(mob);
+        }
+        else
+        {
+            Destroy(mob.gameObject);
+        }
+    }
+
+    public static void RemoveMob(Transform mob)
+    {
+        if (mobs.Contains(mob))
+        {
+            mobs.Remove(mob);
+            Destroy(mob.gameObject);
+        }
+    }
+
+    public static void AddProjectile(Transform projectile)
+    {
+        if (projectiles.Count < projectileLimit)
+        {
+            projectiles.Add(projectile);
+        }
+        else
+        {
+            Destroy(projectile.gameObject);
+        }
+    }
+
+    public static void RemoveProjectile(Transform projectile)
+    {
+        if (projectiles.Contains(projectile))
+        {
+            projectiles.Remove(projectile);
+            Destroy(projectile.gameObject);
+        }
+    }
+
+    public void GenerateMob()
+    {
+        GameObject mob = Instantiate(mobPrefab, new Vector3(0, 20, 0), Quaternion.identity);
+        AddMob(mob.transform);
     }
 }
 

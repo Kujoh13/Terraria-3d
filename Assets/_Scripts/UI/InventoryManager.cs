@@ -1,6 +1,7 @@
 using System.Linq;
 using TMPro;
 using UnityEngine;
+using UnityEngine.LightTransport;
 using UnityEngine.UI;
 
 public class InventoryManager : MonoBehaviour
@@ -10,10 +11,10 @@ public class InventoryManager : MonoBehaviour
     public InventorySlot[] inventorySlots;
     [SerializeField] private int rowCount;
     [SerializeField] private int columnCount;
-    [SerializeField] private float slotGap;
-    [SerializeField] private float slotSize;
+    public float slotGap;
+    public float slotSize;
 
-    [SerializeField] private GameObject inventorySlotPrefab;
+    public GameObject inventorySlotPrefab;
     [SerializeField] private Transform uiInventory;
 
     [SerializeField] private Image itemInHand;
@@ -25,6 +26,7 @@ public class InventoryManager : MonoBehaviour
 
     private bool fullInventory = true;
     private int currentItemPosition = 0;
+    private Character player;
 
     private void Awake()
     {
@@ -106,8 +108,18 @@ public class InventoryManager : MonoBehaviour
         inventorySlots[1].HardSetSlot(new SlotData(0, 999));
         inventorySlots[2].HardSetSlot(new SlotData(1, 999));
         inventorySlots[3].HardSetSlot(new SlotData(17, 1));
-        inventorySlots[4].HardSetSlot(new SlotData(19, 1));
-        inventorySlots[5].HardSetSlot(new SlotData(6, 67));
+        inventorySlots[4].HardSetSlot(new SlotData(18, 1));
+        inventorySlots[5].HardSetSlot(new SlotData(19, 1));
+        inventorySlots[6].HardSetSlot(new SlotData(20, 1));
+        inventorySlots[7].HardSetSlot(new SlotData(21, 999));
+        inventorySlots[8].HardSetSlot(new SlotData(22, 1));
+        inventorySlots[9].HardSetSlot(new SlotData(23, 1));
+        inventorySlots[10].HardSetSlot(new SlotData(24, 1));
+        inventorySlots[11].HardSetSlot(new SlotData(25, 1));
+        inventorySlots[12].HardSetSlot(new SlotData(26, 1));
+        inventorySlots[13].HardSetSlot(new SlotData(27, 1));
+        inventorySlots[14].HardSetSlot(new SlotData(28, 1));
+        inventorySlots[15].HardSetSlot(new SlotData(29, 1));
     }
 
     private void ToggleInventory()
@@ -130,22 +142,41 @@ public class InventoryManager : MonoBehaviour
         }
     }
 
+    private int lastPosition = 0;
+    private float scroll;
     private void CheckChangeCurrentItem()
     {
+        lastPosition = currentItemPosition;
         for (int i = 0; i < 9; i++)
         {
             if (Input.GetKeyDown(KeyCode.Alpha1 + i))
             {
-                currentItem.transform.position = inventorySlots[i].transform.position;
-                currentItemName.text = ItemDataManager.GetItemName(inventorySlots[i].GetDataItemId());
                 currentItemPosition = i;
             }
         }
         if (Input.GetKeyDown(KeyCode.Alpha0))
         {
-            currentItem.transform.position = inventorySlots[9].transform.position;
-            currentItemName.text = ItemDataManager.GetItemName(inventorySlots[9].GetDataItemId());
             currentItemPosition = 9;
+        }
+        scroll = Input.GetAxis("Mouse ScrollWheel");
+        if (scroll < 0f)
+        {
+            currentItemPosition++;
+            if (currentItemPosition >= columnCount)
+                currentItemPosition = 0;
+        }
+        else if (scroll > 0f)
+        {
+            currentItemPosition--;
+            if (currentItemPosition < 0)
+                currentItemPosition = columnCount - 1;
+        }
+        if (currentItemPosition != lastPosition)
+        {
+            currentItem.transform.position = inventorySlots[currentItemPosition].transform.position;
+            currentItemName.text = ItemDataManager.GetItemName(inventorySlots[currentItemPosition].GetDataItemId());
+            UpdateObjectInHand();
+            
         }
     }
 
@@ -157,6 +188,32 @@ public class InventoryManager : MonoBehaviour
             itemInHand.gameObject.SetActive(false);
         else
             itemInHand.gameObject.SetActive(true);
+    }
+
+    private void UpdateObjectInHand()
+    {
+        int itemid = GetCurrentItemId();
+
+        ItemData itemData = ItemDataManager.itemDataDictionary[itemid];
+
+        if (itemData is WeaponData weaponData)
+        {
+            player.SetObjectInHand(weaponData.weaponPrefab);
+        }
+        else if (itemData is ToolData toolData)
+        {
+            player.SetObjectInHand(toolData.toolPrefab);
+        }
+        else
+        {
+            player.SetObjectInHand(null);
+        }
+    }
+
+    public void UpdatePlayer(Character character)
+    {
+        player = character;
+        UpdateObjectInHand();
     }
 
     public bool AddItemToInventory(SlotData slotData)
@@ -179,7 +236,7 @@ public class InventoryManager : MonoBehaviour
         inventorySlots[currentItemPosition].PlaceBlock();
     }
 
-    public int GetCurrentItemId()
+    private int GetCurrentItemId()
     {
         return inventorySlots[currentItemPosition].GetDataItemId();
     }
@@ -196,15 +253,17 @@ public class InventoryManager : MonoBehaviour
 
     public void HandleLeftClick(Camera camera, World world, LayerMask groundMask, LayerMask entityMask)
     {
-        Ray playerRay = new Ray(camera.transform.position, camera.transform.forward);
-        RaycastHit hit;
+        if (fullInventory) return;
         float range = Character.interactionRayLength;
-        int itemid = inventorySlots[currentItemPosition].GetDataItemId();
+        int itemid = GetCurrentItemId();
 
         ItemData itemData = ItemDataManager.itemDataDictionary[itemid]; 
-        if (itemData is WeaponData)
+        if (itemData is WeaponData weaponData)
         {
-
+            range = weaponData.range;
+            int damage = weaponData.damage;
+            int critChance = weaponData.critChance;
+            weaponData.weaponBehaviour.Use(damage, critChance, range, camera, groundMask, world, weaponData.projectilePrefab);
         }
         else if (itemData is ToolData toolData)
         {
@@ -212,6 +271,27 @@ public class InventoryManager : MonoBehaviour
             int power = toolData.power;
             toolData.toolBehaviour.Use(range, power, camera, groundMask, world);
         }  
+    }
+
+    public void HandleRightClick(Camera camera, World world, LayerMask groundMask)
+    {
+        Ray playerRay = new Ray(camera.transform.position, camera.transform.forward);
+        RaycastHit hit;
+        int itemid = GetCurrentItemId();
+        if (Physics.Raycast(playerRay, out hit, Character.interactionRayLength, groundMask))
+        {
+            if (ItemDataManager.itemToBlockDictionary.ContainsKey(itemid))
+            {
+                BlockType type = ItemDataManager.itemToBlockDictionary[itemid];
+                world.PlaceBlock(hit, type);
+                PlaceBlock();
+            }
+        }
+    }
+
+    public bool IsInventoryOn()
+    {
+        return fullInventory;
     }
 
     public SlotData[] GetDataFromSlot()

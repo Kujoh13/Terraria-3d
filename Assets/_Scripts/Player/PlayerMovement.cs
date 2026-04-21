@@ -25,10 +25,13 @@ public class PlayerMovement : MonoBehaviour
     private float gravityValue = -9.81f;
 
     [SerializeField]
-    private float flySpeed = 8.0f;
+    private float pullSpeed = 15f;
 
     [SerializeField]
-    private float pullSpeed = 15f;
+    private float knockbackForce = 10f;
+
+    [SerializeField]
+    private float upwardForce = 10f;
 
     private Vector3 playerVelocity;
 
@@ -89,12 +92,18 @@ public class PlayerMovement : MonoBehaviour
         controller.Move(playerVelocity * Time.deltaTime);
     }
 
-
-
     public void AddJumpForce()
     {
         playerVelocity.y = jumpHeight;
         Debug.Log("jump");
+    }
+
+    public void Knockback(Vector3 direction)
+    {
+        direction.y = 0f;
+        direction.Normalize();
+        playerVelocity.y = 0f;
+        playerVelocity += direction * knockbackForce + Vector3.up * upwardForce;
     }
 
     private void ApplyGravityForce()
@@ -106,10 +115,10 @@ public class PlayerMovement : MonoBehaviour
 
     private void ApplyAirDrag()
     {
-        if (!IsGrounded && airState != AirControlState.Hook)
+        if (airState != AirControlState.Hook)
         {
-            playerVelocity.x *= 0.96f;
-            playerVelocity.z *= 0.96f;
+            playerVelocity.x *= 0.98f;
+            playerVelocity.z *= 0.98f;
         }
     }
 
@@ -122,14 +131,10 @@ public class PlayerMovement : MonoBehaviour
         controller.Move(hookDir * pullSpeed * Time.deltaTime);
     }
 
-
-
     public void StopHook()
     {
         airState = AirControlState.Normal;
     }
-
-
 
     public void HandleJumpAndWings(bool isJumpHeld, bool jumpPressedThisFrame)
     {
@@ -172,8 +177,6 @@ public class PlayerMovement : MonoBehaviour
             hasJumped = false;         
             flightTime = maxFlightTime;
         }
-
-
     }
 
     private void OnDrawGizmos()

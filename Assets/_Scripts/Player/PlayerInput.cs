@@ -13,6 +13,7 @@ public class PlayerInput : MonoBehaviour
 
     public bool IsGrappling { get; private set; }
 
+
     private void Update()
     {
         GetMouseClick();
@@ -71,13 +72,12 @@ public class PlayerInput : MonoBehaviour
         }
     }
 
-    private void GetMovementInput()
-    {
-        MovementInput = new Vector3(Input.GetAxis("Horizontal"), 0, Input.GetAxis("Vertical"));
+    private void GetMovementInput() 
+    { 
+        MovementInput = new Vector3(Input.GetAxis("Horizontal"), 0, Input.GetAxis("Vertical")); 
     }
-
-    private void GetMousePosition()
-    {
-        MousePosition = new Vector2(Input.GetAxis("Mouse X"), Input.GetAxis("Mouse Y"));
+    private void GetMousePosition() 
+    { 
+        MousePosition = new Vector2(Input.GetAxis("Mouse X"), Input.GetAxis("Mouse Y")); 
     }
 }

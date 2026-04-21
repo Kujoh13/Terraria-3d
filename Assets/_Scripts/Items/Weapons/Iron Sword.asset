@@ -21,12 +21,12 @@ MonoBehaviour:
   recipe:
   - id: 14
     amount: 8
-  craftingStation: 0
+  craftingStation: -1
   damage: 12
+  critChance: 0
   attackSpeed: 20
-  range: 0
-  weaponBehaviour: {fileID: 0}
-  projectileBehaviour: {fileID: 0}
-  weaponPrefab: {fileID: 0}
+  range: 2
+  weaponBehaviour: {fileID: 11400000, guid: 2413df838f7f111478b482fb450067d1, type: 2}
+  weaponPrefab: {fileID: 6129620400939940561, guid: 8a6286d604e4e7043b275d5b21bf76b4, type: 3}
   projectilePrefab: {fileID: 0}
   weaponType: 0

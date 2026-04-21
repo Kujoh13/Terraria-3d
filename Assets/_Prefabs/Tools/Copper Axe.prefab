@@ -1,0 +1,135 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &5829920780416110285
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8311506593409465473}
+  - component: {fileID: 8130170453828024962}
+  - component: {fileID: 8618214589144071687}
+  m_Layer: 0
+  m_Name: Copper Axe
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &8311506593409465473
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5829920780416110285}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0.3043807, y: 0.52720284, z: -0.39667672, w: 0.68706423}
+  m_LocalPosition: {x: -0.1, y: -0.1, z: 0.6}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 4872390491249105517}
+  m_LocalEulerAnglesHint: {x: 0, y: 75, z: -60}
+--- !u!33 &8130170453828024962
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5829920780416110285}
+  m_Mesh: {fileID: -8673738473563946739, guid: 9f961ef68d9d18c4d98d994cff3142af, type: 3}
+--- !u!23 &8618214589144071687
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5829920780416110285}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: -7422978761896718102, guid: 9f961ef68d9d18c4d98d994cff3142af, type: 3}
+  - {fileID: -3846589286331731182, guid: 9f961ef68d9d18c4d98d994cff3142af, type: 3}
+  - {fileID: 2144162728794445353, guid: 9f961ef68d9d18c4d98d994cff3142af, type: 3}
+  - {fileID: -1953450176435729309, guid: 9f961ef68d9d18c4d98d994cff3142af, type: 3}
+  - {fileID: -8231896842384895670, guid: 9f961ef68d9d18c4d98d994cff3142af, type: 3}
+  - {fileID: -2224262544503982942, guid: 9f961ef68d9d18c4d98d994cff3142af, type: 3}
+  - {fileID: -6833874457324346499, guid: 9f961ef68d9d18c4d98d994cff3142af, type: 3}
+  - {fileID: 8640120986349279751, guid: 9f961ef68d9d18c4d98d994cff3142af, type: 3}
+  - {fileID: 7637793475404327420, guid: 9f961ef68d9d18c4d98d994cff3142af, type: 3}
+  - {fileID: -1856834418630631893, guid: 9f961ef68d9d18c4d98d994cff3142af, type: 3}
+  - {fileID: -368316747162095217, guid: 9f961ef68d9d18c4d98d994cff3142af, type: 3}
+  - {fileID: 123006099290690162, guid: 9f961ef68d9d18c4d98d994cff3142af, type: 3}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!1 &8129761908420925750
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 4872390491249105517}
+  m_Layer: 0
+  m_Name: Copper Axe
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &4872390491249105517
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8129761908420925750}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 8311506593409465473}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}

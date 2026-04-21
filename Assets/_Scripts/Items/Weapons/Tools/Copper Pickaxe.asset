@@ -28,6 +28,6 @@ MonoBehaviour:
   attackSpeed: 23
   range: 0
   power: 35
-  weaponBehaviour: {fileID: 0}
-  weaponPrefab: {fileID: 0}
-  weaponType: 0
+  toolBehaviour: {fileID: 11400000, guid: 8e6d4f23cf6516f469dc07875e8d28ec, type: 2}
+  toolPrefab: {fileID: 0}
+  toolType: 0

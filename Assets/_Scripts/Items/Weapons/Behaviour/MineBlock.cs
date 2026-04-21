@@ -10,13 +10,21 @@ public class MineBlock : ToolBehaviour
         if (Physics.Raycast(playerRay, out hit, range, groundMask))
         {
             BlockType type = world.GetBlockType(hit);
-            Debug.Log("Remove block type of " + type);
             if (BlockDataManager.blockToItemDictionary.ContainsKey(type))
             {
                 int itemId = BlockDataManager.blockToItemDictionary[type];
-                InventoryManager.Instance.AddItemToInventory(new SlotData(itemId, 1));
+                ItemData itemData = ItemDataManager.itemDataDictionary[itemId];
+                if (itemData is BlockData blockData)
+                {
+                    if (power >= blockData.powerNeeded && blockData.toolType == BlockToolType.Pickaxe)
+                    {
+                        InventoryManager.Instance.AddItemToInventory(new SlotData(itemId, 1));
+                        world.SetBlock(hit, BlockType.Air);
+                        Debug.Log("Mined block type of " + type);
+                    }
+                }
             }
-            world.SetBlock(hit, BlockType.Air);
+            
         }
     }
 }

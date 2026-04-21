@@ -27,7 +27,6 @@ public class BlockDataManager : MonoBehaviour
                 blockToItemDictionary.Add(item.blockType, item.id);
             }
         }
-
         tileSizeX = textureData.textureSizeX;
         tileSizeY = textureData.textureSizeY;
     }

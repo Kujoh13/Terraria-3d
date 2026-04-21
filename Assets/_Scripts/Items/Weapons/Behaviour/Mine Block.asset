@@ -12,4 +12,3 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6b0a4f40eda38164ba07a1d0b4bd37eb, type: 3}
   m_Name: Mine Block
   m_EditorClassIdentifier: Assembly-CSharp::MineBlock
-  harvestableBlocks: 

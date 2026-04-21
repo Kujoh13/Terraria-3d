@@ -35,14 +35,12 @@ public class PlayerCamera : MonoBehaviour
         Debug.Log("local" + startLocalPos);
     }
 
-    private void Start()
-    {
-        Cursor.lockState = CursorLockMode.Locked;
-    }
-
     private void Update()
     {
-        HandleMouseLook();
+        if (InventoryManager.Instance.IsInventoryOn() == false)
+        {
+            HandleMouseLook();
+        }
         HandleHeadBob();
     }
     
@@ -60,7 +58,7 @@ public class PlayerCamera : MonoBehaviour
 
     private void HandleHeadBob()
     {
-        if (character.fly || playerInput.IsGrappling)
+        if (playerInput.IsGrappling)
         {
             ResetBob();
             return;
