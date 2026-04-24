@@ -4,28 +4,46 @@ using UnityEngine;
 
 public class PlayerDataSaveSystem
 {
-    private static string path = Application.persistentDataPath + "/inventory.json";
-
-    public static void Save(SlotData[] slotDatas)
+    public static void Save(string playerName, SlotData[] slotDatas)
     {
+        string baseFolder = Path.Combine(Application.persistentDataPath, "Player");
+
+        // Player-specific folder inside it
+        string playerFolder = Path.Combine(baseFolder, playerName);
+
+        if (!Directory.Exists(playerFolder))
+        {
+            Directory.CreateDirectory(playerFolder);
+        }
+
+        // Final file path
+        string filePath = Path.Combine(playerFolder, "inventory.json");
+
         InventorySaveData data = new InventorySaveData();
         data.slots = slotDatas;
 
         string json = JsonUtility.ToJson(data, true);
-        File.WriteAllText(path, json);
+        File.WriteAllText(filePath, json);
 
-        Debug.Log("Saved to: " + path);
+        Debug.Log("Saved to: " + filePath);
     }
 
-    public static SlotData[] Load()
+    public static SlotData[] Load(string playerName)
     {
-        if (!File.Exists(path))
+        // Build paths
+        string baseFolder = Path.Combine(Application.persistentDataPath, "Player");
+        string playerFolder = Path.Combine(baseFolder, playerName);
+        string filePath = Path.Combine(playerFolder, "inventory.json");
+
+        // Check file exists (NOT folder)
+        if (!File.Exists(filePath))
         {
-            Debug.LogWarning("No save file found");
+            Debug.LogWarning("No save file found at: " + filePath);
             return null;
         }
 
-        string json = File.ReadAllText(path);
+        // Read + deserialize
+        string json = File.ReadAllText(filePath);
         InventorySaveData data = JsonUtility.FromJson<InventorySaveData>(json);
 
         return data.slots;

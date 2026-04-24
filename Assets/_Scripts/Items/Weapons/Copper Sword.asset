@@ -23,10 +23,10 @@ MonoBehaviour:
     amount: 6
   craftingStation: -1
   damage: 9
-  critChance: 0
+  critChance: 4
   attackSpeed: 21
   range: 2
   weaponBehaviour: {fileID: 11400000, guid: 2413df838f7f111478b482fb450067d1, type: 2}
   weaponPrefab: {fileID: 8408273634600984690, guid: 36a46d5cf68ce4d4cbf2a1f045143af6, type: 3}
-  projectilePrefab: {fileID: 0}
+  projectileId: -1
   weaponType: 0

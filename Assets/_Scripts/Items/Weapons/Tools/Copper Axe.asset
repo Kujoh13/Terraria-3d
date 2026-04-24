@@ -26,8 +26,8 @@ MonoBehaviour:
   craftingStation: 0
   damage: 3
   attackSpeed: 30
-  range: 0
+  range: 3
   power: 35
-  weaponBehaviour: {fileID: 0}
-  weaponPrefab: {fileID: 0}
-  weaponType: 1
+  toolBehaviour: {fileID: 11400000, guid: 34d4220e756d4b04db3c816fc7d51f8b, type: 2}
+  toolPrefab: {fileID: 8129761908420925750, guid: 4edb0f8d959f49b48b841cc8e80bb0dc, type: 3}
+  toolType: 1

@@ -3,7 +3,7 @@ using UnityEngine;
 [CreateAssetMenu(menuName = "Weapon Behaviours/Swing")]
 public class SwingWeapon : WeaponBehaviour
 {
-    public override void Use(int damage, int critChance, float range, Camera camera, LayerMask groundMask, World world, GameObject projectilePrefab)
+    public override void Use(int damage, int critChance, float range, Camera camera, LayerMask groundMask, World world, int projectileId)
     {
         Ray ray = new Ray(camera.transform.position, camera.transform.forward);
 
@@ -22,9 +22,9 @@ public class SwingWeapon : WeaponBehaviour
             }
         }
 
-        if (projectilePrefab != null)
+        if (ItemDataManager.GetProjectileFromId(projectileId) != null)
         {
-            GameObject temp = Instantiate(projectilePrefab, world.projectileTransform);
+            GameObject temp = Instantiate(ItemDataManager.GetProjectileFromId(projectileId).gameObject, world.projectileTransform);
             temp.GetComponent<Projectile>().Init(camera.transform.forward, damage, critChance);
             World.AddProjectile(temp.transform);
         }

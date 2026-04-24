@@ -3,11 +3,13 @@ using UnityEngine;
 [CreateAssetMenu(menuName = "Weapon Behaviours/Shoot Projectile")]
 public class ShootProjectile : WeaponBehaviour
 {
-    public override void Use(int damage, int critChance, float range, Camera camera, LayerMask groundMask, World world, GameObject projectilePrefab)
+    public override void Use(int damage, int critChance, float range, Camera camera, LayerMask groundMask, World world, int projectileId)
     {
-        if (projectilePrefab != null)
+        Debug.Log("shoot projectile1");
+        if (ItemDataManager.GetProjectileFromId(projectileId) != null) 
         {
-            GameObject temp = Instantiate(projectilePrefab, world.projectileTransform);
+            Debug.Log("shoot projectile2");
+            GameObject temp = Instantiate(ItemDataManager.GetProjectileFromId(projectileId).gameObject, camera.transform.position, Quaternion.identity, world.projectileTransform);
             temp.GetComponent<Projectile>().Init(camera.transform.forward, damage, critChance);
             World.AddProjectile(temp.transform);
         }

@@ -131,6 +131,11 @@ public static class WorldDataHelper
 
     public static void RemoveChunkData(World world, Vector3Int pos)
     {
+        ChunkData chunkData = world.worldData.chunkDataDictionary[pos];
+        if (chunkData.modifiedByPlayer == true)
+        {
+            WorldDataSaveSystem.Save(world.worldName, chunkData);
+        }
         world.worldData.chunkDataDictionary.Remove(pos);
     }
 

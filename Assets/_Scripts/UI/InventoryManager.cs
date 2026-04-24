@@ -124,6 +124,7 @@ public class InventoryManager : MonoBehaviour
         inventorySlots[13].HardSetSlot(new SlotData(27, 1));
         inventorySlots[14].HardSetSlot(new SlotData(28, 1));
         inventorySlots[15].HardSetSlot(new SlotData(29, 1));
+        inventorySlots[16].HardSetSlot(new SlotData(31, 1));
     }
 
     private void ToggleInventory()
@@ -198,7 +199,8 @@ public class InventoryManager : MonoBehaviour
     {
         int itemid = GetCurrentItemId();
 
-        ItemData itemData = ItemDataManager.itemDataDictionary[itemid];
+        ItemData itemData = ItemDataManager.GetItemData(itemid);
+
 
         if (itemData is WeaponData weaponData)
         {
@@ -247,7 +249,7 @@ public class InventoryManager : MonoBehaviour
 
     public void LoadData()
     {
-        SlotData[] slotDatas = PlayerDataSaveSystem.Load();
+        SlotData[] slotDatas = PlayerDataSaveSystem.Load(player.playerName);
         for (int i = 0; i < rowCount; i++)
             for (int j = 0; j < columnCount; j++)
             {
@@ -261,13 +263,13 @@ public class InventoryManager : MonoBehaviour
         float range = Character.interactionRayLength;
         int itemid = GetCurrentItemId();
 
-        ItemData itemData = ItemDataManager.itemDataDictionary[itemid]; 
+        ItemData itemData = ItemDataManager.GetItemData(itemid); 
         if (itemData is WeaponData weaponData)
         {
             range = weaponData.range;
             int damage = weaponData.damage;
             int critChance = weaponData.critChance;
-            weaponData.weaponBehaviour.Use(damage, critChance, range, camera, groundMask, world, weaponData.projectilePrefab);
+            weaponData.weaponBehaviour.Use(damage, critChance, range, camera, groundMask, world, weaponData.projectileId);
         }
         else if (itemData is ToolData toolData)
         {
@@ -306,6 +308,6 @@ public class InventoryManager : MonoBehaviour
 
     public void SaveData()
     {
-        PlayerDataSaveSystem.Save(GetDataFromSlot());
+        PlayerDataSaveSystem.Save(player.playerName, GetDataFromSlot());
     }
 }

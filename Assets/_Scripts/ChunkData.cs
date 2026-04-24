@@ -10,6 +10,7 @@ public class ChunkData
 
     public bool modifiedByPlayer = false;
     public TreeData treeData;
+    public ChunkEntityData chunkEntityData;
 
     public ChunkData(int chunkSize, int chunkHeight, World world, Vector3Int worldPosition)
     {

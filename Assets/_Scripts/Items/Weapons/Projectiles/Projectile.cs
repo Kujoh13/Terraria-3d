@@ -2,10 +2,8 @@ using UnityEngine;
 
 public class Projectile : MonoBehaviour
 {
-    [SerializeField] private GameObject projectilePrefab;
     [SerializeField] private int damage;
     [SerializeField] private float velocity;
-    [SerializeField] private bool gravity = false;
 
     private static float maxRange = 50f;
     private static Transform player;
@@ -44,11 +42,8 @@ public class Projectile : MonoBehaviour
     {
         direction = Vector3.Normalize(direction);
         rb.linearVelocity = direction * velocity;
-        if (gravity)
-        {
-            dmg = this.damage + damage;
-            crit = critChance;
-        }
+        dmg = this.damage + damage;
+        crit = critChance;
     }
 
     private void OnCollisionEnter(Collision collision)

@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fca6ca8d0a7eca845b740286b8268a72, type: 3}
+  m_Name: Platinum Bow
+  m_EditorClassIdentifier: Assembly-CSharp::WeaponData
+  id: 34
+  itemName: Platinum Bow
+  description: 
+  maxStack: 1
+  row: 4
+  col: 2
+  recipe:
+  - id: 16
+    amount: 7
+  craftingStation: 0
+  damage: 13
+  critChance: 4
+  attackSpeed: 25
+  range: 0
+  weaponBehaviour: {fileID: 11400000, guid: a91f6b43d2fc2474781053578c54e9ce, type: 2}
+  weaponPrefab: {fileID: 3553744524824448278, guid: 7b1d65790c041fe449d3bee5be9de957, type: 3}
+  projectileId: 0
+  weaponType: 1

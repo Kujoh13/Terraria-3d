@@ -35,4 +35,12 @@ public class SlotData
         if (itemQuantity == 0) 
             this.itemId = -1;
     }
+
+    public SlotData(SlotData other)
+    {
+        this.itemId = other.itemId;
+        this.itemQuantity = other.itemQuantity;
+    }
+
+    
 }

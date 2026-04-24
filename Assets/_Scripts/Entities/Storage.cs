@@ -4,13 +4,16 @@ public class Storage : MonoBehaviour
 {
     public static int storageRow = 4;
     public static int storageCol = 10;
-    private SlotData[] slots;
+    private ChunkData chunkData;
+    private Vector3Int pos;
     private static InventorySlot[] inventorySlots;
     [SerializeField] private Transform storageUI;
 
-    private void Awake()
+    private void Init(ChunkData chunkData, Vector3Int blockPosition)
     {
-        slots = new SlotData[storageRow * storageCol];
+        this.chunkData = chunkData;
+        pos = blockPosition;
+        chunkData.chunkEntityData.AddNewStorageDataByPosition(pos);
     }
 
     private void Start()
@@ -31,10 +34,14 @@ public class Storage : MonoBehaviour
 
     public void OpenStorage()
     {
-        storageUI.gameObject.SetActive(true);
-        for (int i = 0; i < slots.Length; i++)
+        var temp = chunkData.chunkEntityData.GetDataByPosition(pos);
+        if (temp != null)
         {
-            inventorySlots[i].HardSetSlot(slots[i]);
+            storageUI.gameObject.SetActive(true);
+            for (int i = 0; i < temp.slotDatas.Length; i++)
+            {
+                inventorySlots[i].HardSetSlot(temp.slotDatas[i]);
+            }
         }
     }
 

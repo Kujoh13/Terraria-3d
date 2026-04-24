@@ -103,7 +103,7 @@ GameObject:
   - component: {fileID: 8144019744159999430}
   - component: {fileID: 3072513937029871147}
   - component: {fileID: -6301529088890053117}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Player
   m_TagString: Player
   m_Icon: {fileID: 0}

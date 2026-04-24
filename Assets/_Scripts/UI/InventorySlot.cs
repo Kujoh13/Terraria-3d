@@ -57,7 +57,7 @@ public class InventorySlot : MonoBehaviour
 
     public void HardSetSlot(SlotData data)
     {
-        slotData = data;
+        slotData = new SlotData(data);
         UpdateItem();
     }
 

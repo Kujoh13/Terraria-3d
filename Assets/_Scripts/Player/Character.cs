@@ -5,6 +5,7 @@ using UnityEngine;
 public class Character : MonoBehaviour
 {
     public static Character Instance;
+    public string playerName = "Player";
     [SerializeField]
     private Camera mainCamera;
     [SerializeField]

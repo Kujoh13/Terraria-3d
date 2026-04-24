@@ -16,6 +16,8 @@ public class World : MonoBehaviour
     public static int projectileLimit = 100;
     public static int mobLimit = 16;
 
+    public string worldName = "New World";
+
     public WorldRenderer worldRenderer;
 
     public TerrainGenerator terrainGenerator;
@@ -46,6 +48,11 @@ public class World : MonoBehaviour
         };
     }
 
+    private void Start()
+    {
+        WorldDataSaveSystem.Initialize();
+    }
+
     public async void GenerateWorld()
     {
         await GenerateWorld(Vector3Int.zero);
@@ -72,9 +79,10 @@ public class World : MonoBehaviour
         {
             dataDictionary = await CalculateWorldChunkData(worldGenerationData.chunkDataPositionsToCreate);
         }
-        catch (Exception)
+        catch (Exception e)
         {
             Debug.Log("Task cancelled");
+            Debug.Log(e);
             return;
         }
         
@@ -155,7 +163,8 @@ public class World : MonoBehaviour
                 }
                 ChunkData data = new ChunkData(chunkSize, chunkHeight, this, pos);
                 ChunkData newData = terrainGenerator.GenerateChunkData(data, mapSeedOffset);
-                dictionary.TryAdd(pos, newData);
+                ChunkData loadedData = WorldDataSaveSystem.Load(worldName, newData);
+                dictionary.TryAdd(pos, loadedData);
             }
             return dictionary;
         },
@@ -180,6 +189,7 @@ public class World : MonoBehaviour
     private void CreateChunk(WorldData worldData, Vector3Int position, MeshData meshData)
     {
         ChunkRenderer chunkRenderer = worldRenderer.RenderChunk(worldData, position, meshData);
+        chunkRenderer.gameObject.name = $"Chunk_{position.x}_{position.y}_{position.z}";
         worldData.chunkDictionary.Add(position, chunkRenderer);
     }
 
@@ -362,6 +372,17 @@ public class World : MonoBehaviour
     {
         GameObject mob = Instantiate(mobPrefab, new Vector3(0, 20, 0), Quaternion.identity);
         AddMob(mob.transform);
+    }
+
+    public void SaveWorld()
+    {
+        foreach (ChunkData chunkData in worldData.chunkDataDictionary.Values)
+        {
+            if (chunkData.modifiedByPlayer == true)
+            {
+                WorldDataSaveSystem.Save(worldName, chunkData);
+            }
+        }
     }
 }
 

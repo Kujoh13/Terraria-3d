@@ -10,7 +10,7 @@ public abstract class ItemData : ScriptableObject
     public int maxStack;
     public int row, col;
     public List<ItemRecipe> recipe;
-    public int craftingStation;
+    public ItemData craftingStation;
 }
 
 [Serializable]
