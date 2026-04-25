@@ -13,8 +13,8 @@ public class CutTree : ToolBehaviour
             if (BlockDataManager.blockToItemDictionary.ContainsKey(type))
             {
                 int itemId = BlockDataManager.blockToItemDictionary[type];
-                ItemData itemData = ItemDataManager.GetItemData(itemId);
-                if (itemData is BlockData blockData)
+                Item itemData = ItemDataManager.GetItemData(itemId);
+                if (itemData is BlockItem blockData)
                 {
                     if (power >= blockData.powerNeeded && blockData.toolType == BlockToolType.Axe)
                     {

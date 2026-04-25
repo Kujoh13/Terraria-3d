@@ -1,6 +1,6 @@
 using UnityEngine;
 
-public class ConsumableData : ItemData
+public class ConsumableItem : Item
 {
     public float cooldown;
     public int value;

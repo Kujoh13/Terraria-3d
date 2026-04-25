@@ -23,6 +23,13 @@ public class WorldRenderer : MonoBehaviour
         if (chunkPool.Count > 0)
         {
             newChunk = chunkPool.Dequeue();
+            if (newChunk.transform.childCount > 0)
+            {
+                for (int i = newChunk.transform.childCount - 1; i >= 0; i--)
+                {
+                    Destroy(newChunk.transform.GetChild(i).gameObject);
+                }
+            }
             newChunk.transform.position = position;
             newChunk.gameObject.SetActive(true);
         }

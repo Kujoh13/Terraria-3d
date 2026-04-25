@@ -17,8 +17,8 @@ MonoBehaviour:
   description: 
   maxStack: 9999
   row: 1
-  col: 2
+  col: 5
   recipe:
-  - id: 9
+  - item: {fileID: 11400000, guid: cfdbfc9951c4cc149917a4b4fe1116e6, type: 2}
     amount: 3
-  craftingStation: 0
+  craftingStation: {fileID: 11400000, guid: 99bc2e85641a08e459be2ead76baaffd, type: 2}

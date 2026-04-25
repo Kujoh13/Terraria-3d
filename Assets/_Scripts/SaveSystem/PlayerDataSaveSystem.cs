@@ -6,7 +6,7 @@ public class PlayerDataSaveSystem
 {
     public static void Save(string playerName, SlotData[] slotDatas)
     {
-        string baseFolder = Path.Combine(Application.persistentDataPath, "Player");
+        string baseFolder = Path.Combine(Application.persistentDataPath, "Players");
 
         // Player-specific folder inside it
         string playerFolder = Path.Combine(baseFolder, playerName);
@@ -31,7 +31,7 @@ public class PlayerDataSaveSystem
     public static SlotData[] Load(string playerName)
     {
         // Build paths
-        string baseFolder = Path.Combine(Application.persistentDataPath, "Player");
+        string baseFolder = Path.Combine(Application.persistentDataPath, "Players");
         string playerFolder = Path.Combine(baseFolder, playerName);
         string filePath = Path.Combine(playerFolder, "inventory.json");
 

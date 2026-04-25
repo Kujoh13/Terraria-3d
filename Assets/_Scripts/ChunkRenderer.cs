@@ -70,6 +70,40 @@ public class ChunkRenderer : MonoBehaviour
         RenderMesh(data);
     }
 
+    public void CreateStorages(ChunkData chunkData)
+    {
+        if (chunkData.chunkEntityData.storages != null)
+        {
+            foreach (var storagePosition in chunkData.chunkEntityData.storages)
+            {
+                Vector3Int pos = storagePosition.pos;
+                Item item = ItemDataManager.GetItemData(storagePosition.itemId);
+                if (item is StorageItem storageItem)
+                {
+                    Storage storage = Instantiate(storageItem.prefab, pos, Quaternion.identity, transform).GetComponent<Storage>();
+                    storage.InitSavedStorage(ChunkData, pos);
+                }
+            }
+        }
+    }
+
+    public void CreateCraftingStations(ChunkData chunkData)
+    {
+        if (chunkData.chunkEntityData.craftingStations != null)
+        {
+            foreach (var craftingStationPosition in ChunkData.chunkEntityData.craftingStations)
+            {
+                Vector3Int pos = craftingStationPosition.pos;
+                int itemId = craftingStationPosition.itemId;
+                Item item = ItemDataManager.GetItemData(itemId);
+                if (item is CraftingStationItem craftingStationItem)
+                {
+                    Instantiate(craftingStationItem.prefab, pos, Quaternion.identity, transform);
+                }
+            }
+        }
+    }
+
 #if UNITY_EDITOR
     private void OnDrawGizmos()
     {

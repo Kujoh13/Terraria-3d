@@ -12,5 +12,5 @@ public class BlockToItemSO : ScriptableObject
 public struct BlockToItem
 {
     public BlockType blockType;
-    public int id;
+    public Item item;
 }

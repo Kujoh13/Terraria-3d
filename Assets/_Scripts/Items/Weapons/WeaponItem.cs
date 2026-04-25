@@ -1,7 +1,7 @@
 using UnityEngine;
 
 [CreateAssetMenu(menuName = "Items/Weapon")]
-public class WeaponData : ItemData
+public class WeaponItem : Item
 {
     public int damage;
     public int critChance;

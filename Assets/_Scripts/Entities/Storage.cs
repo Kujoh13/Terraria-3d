@@ -7,22 +7,35 @@ public class Storage : MonoBehaviour
     private ChunkData chunkData;
     private Vector3Int pos;
     private static InventorySlot[] inventorySlots;
-    [SerializeField] private Transform storageUI;
+    private static Transform storageUI;
 
-    private void Init(ChunkData chunkData, Vector3Int blockPosition)
+    public void InitNewStorage(ChunkData chunkData, int itemId, Vector3Int blockPosition)
     {
         this.chunkData = chunkData;
         pos = blockPosition;
-        chunkData.chunkEntityData.AddNewStorageDataByPosition(pos);
+        if (chunkData.chunkEntityData == null)
+        {
+            Debug.Log("null chunk entity data");
+            return;
+        }
+        chunkData.chunkEntityData.AddNewStorageDataByPosition(pos, itemId);
+    }
+
+    public void InitSavedStorage(ChunkData chunkData, Vector3Int blockPosition)
+    {
+        this.chunkData = chunkData;
+        pos = blockPosition;
     }
 
     private void Start()
     {
         if (inventorySlots == null)
         {
+            storageUI = InventoryManager.Instance.storageUI;
             float slotGap = InventoryManager.Instance.slotGap;
             float slotSize = InventoryManager.Instance.slotSize;
             inventorySlots = new InventorySlot[storageRow * storageCol];
+            storageUI.gameObject.SetActive(false);
             for (int i = 0; i < storageRow; i++)
                 for (int j = 0; j < storageCol; j++)
                 {
@@ -47,6 +60,12 @@ public class Storage : MonoBehaviour
 
     public void CloseStorage()
     {
+        SlotData[] slots = new SlotData[inventorySlots.Length];
+        for (int i = 0; i < slots.Length;i++)
+        {
+            slots[i] = new SlotData(inventorySlots[i].GetData());
+        }
+        chunkData.chunkEntityData.SetDataByPosition(slots, pos);
         storageUI.gameObject.SetActive(false);
     }
 }

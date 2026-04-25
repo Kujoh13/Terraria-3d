@@ -39,8 +39,6 @@ public class WorldDataSaveSystem
 
     public static ChunkData Load(string worldName, ChunkData chunkData)
     {
-        Debug.Log(worldName);
-        Debug.Log(chunkData.worldPosition);
         string baseFolder = Path.Combine(path, "Worlds");
         string world = Path.Combine(baseFolder, worldName);
 
@@ -52,7 +50,7 @@ public class WorldDataSaveSystem
         // Check file exists
         if (!File.Exists(filePath))
         {
-            Debug.LogWarning("No save file found at: " + filePath);
+            //Debug.Log("No save file found at: " + filePath);
             return chunkData;
         }
 
@@ -65,6 +63,7 @@ public class WorldDataSaveSystem
     }
 }
 
+[System.Serializable]
 public class ChunkSaveData
 {
     public BlockType[] blocks;

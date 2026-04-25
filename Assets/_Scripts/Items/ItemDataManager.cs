@@ -5,7 +5,7 @@ public class ItemDataManager : MonoBehaviour
 {
     public int tileSize;
     public int columns;
-    public static Dictionary<int, ItemData> itemDataDictionary = new Dictionary<int, ItemData>();
+    public static Dictionary<int, Item> itemDataDictionary = new Dictionary<int, Item>();
     public static Dictionary<int, Sprite> itemSpriteDictionary = new Dictionary<int, Sprite>();
     public static Dictionary<int, BlockType> itemToBlockDictionary = new Dictionary<int, BlockType>();
     public static List<Projectile> projectiles = new List<Projectile>();
@@ -34,9 +34,9 @@ public class ItemDataManager : MonoBehaviour
 
         foreach (var item in blockToitemList.blockToItemList)
         {
-            if (itemToBlockDictionary.ContainsKey(item.id) == false)
+            if (itemToBlockDictionary.ContainsKey(item.item.id) == false)
             {
-                itemToBlockDictionary.Add(item.id, item.blockType);
+                itemToBlockDictionary.Add(item.item.id, item.blockType);
             }
         }
 
@@ -67,7 +67,7 @@ public class ItemDataManager : MonoBehaviour
         return itemDataDictionary[itemId].description;
     }
 
-    public static ItemData GetItemData(int itemId)
+    public static Item GetItemData(int itemId)
     {
         if (itemDataDictionary.ContainsKey(itemId) == false) return null;
         return itemDataDictionary[itemId];

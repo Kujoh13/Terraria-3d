@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8e43a0812ca25664987e28f4858ddf11, type: 3}
+  m_Name: Wooden Chest
+  m_EditorClassIdentifier: Assembly-CSharp::StorageItem
+  id: 36
+  itemName: Wooden Chest
+  description: 
+  maxStack: 9999
+  row: 4
+  col: 4
+  recipe:
+  - item: {fileID: 11400000, guid: f078b1e6a66abe842baf603db14bc090, type: 2}
+    amount: 8
+  - item: {fileID: 11400000, guid: 8ecdd12c589f1284e89d3ed51dc5b241, type: 2}
+    amount: 2
+  craftingStation: {fileID: 11400000, guid: 29ba758976df4a3478e99e1095c2e8f4, type: 2}
+  prefab: {fileID: 4321387418814180147, guid: e84493eb3ec569e47b3311298b3c9440, type: 3}

@@ -19,5 +19,6 @@ public class ChunkData
         this.worldReference = world;
         this.worldPosition = worldPosition;
         blocks = new BlockType[chunkSize * chunkSize * chunkHeight];
+        chunkEntityData = new ChunkEntityData();
     }
 }

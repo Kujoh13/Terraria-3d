@@ -1,5 +1,6 @@
 using UnityEngine;
 
+[System.Serializable]
 public class StorageData
 {
     public SlotData[] slotDatas;
@@ -7,6 +8,10 @@ public class StorageData
     public StorageData()
     {
         slotDatas = new SlotData[Storage.storageRow * Storage.storageCol];
+        for (int i = 0; i < slotDatas.Length; i++)
+        {
+            slotDatas[i] = new SlotData();
+        }
     }
 
     public StorageData(SlotData[] slotDatas)

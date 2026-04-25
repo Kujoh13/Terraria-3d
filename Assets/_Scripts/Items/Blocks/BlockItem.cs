@@ -1,7 +1,7 @@
 using UnityEngine;
 
 [CreateAssetMenu(menuName = "Items/Block")]
-public class BlockData : ItemData
+public class BlockItem : Item
 {
     public BlockToolType toolType;
     public int powerNeeded;

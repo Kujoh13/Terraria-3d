@@ -9,7 +9,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: aad897247631a9d4880ceb1a6fd139b0, type: 3}
+  m_Script: {fileID: 11500000, guid: 50ea155b31d061d4f99da58564a6579d, type: 3}
   m_Name: Platinum Pickaxe
   m_EditorClassIdentifier: Assembly-CSharp::ToolData
   id: 25
@@ -19,13 +19,14 @@ MonoBehaviour:
   row: 3
   col: 1
   recipe:
-  - id: 16
+  - item: {fileID: 11400000, guid: 8465613a07a3c2249900ae98b5a797ed, type: 2}
     amount: 10
-  - id: 6
+  - item: {fileID: 11400000, guid: f078b1e6a66abe842baf603db14bc090, type: 2}
     amount: 4
-  craftingStation: 0
+  craftingStation: {fileID: 11400000, guid: 9e3f2af62f796214d8fe2f811aeea51e, type: 2}
   damage: 7
   attackSpeed: 19
+  critChance: 4
   range: 3
   power: 59
   toolBehaviour: {fileID: 11400000, guid: 8e6d4f23cf6516f469dc07875e8d28ec, type: 2}

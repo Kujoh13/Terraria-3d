@@ -19,6 +19,6 @@ MonoBehaviour:
   row: 2
   col: 0
   recipe:
-  - id: 12
+  - item: {fileID: 11400000, guid: 19cfd497d24648440b2396b70c2b74e8, type: 2}
     amount: 3
-  craftingStation: 0
+  craftingStation: {fileID: 11400000, guid: 99bc2e85641a08e459be2ead76baaffd, type: 2}

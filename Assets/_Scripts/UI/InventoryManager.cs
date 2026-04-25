@@ -28,6 +28,9 @@ public class InventoryManager : MonoBehaviour
     private int currentItemPosition = 0;
     private Character player;
 
+    public Transform storageUI;
+    private Storage currentStorage;
+
     private void Awake()
     {
         itemInHand.gameObject.SetActive(false);
@@ -109,10 +112,10 @@ public class InventoryManager : MonoBehaviour
     private void TestInventory()
     {
         inventorySlots[0].HardSetSlot(new SlotData(0, 999));
-        inventorySlots[1].HardSetSlot(new SlotData(0, 999));
-        inventorySlots[2].HardSetSlot(new SlotData(1, 999));
-        inventorySlots[3].HardSetSlot(new SlotData(17, 1));
-        inventorySlots[4].HardSetSlot(new SlotData(18, 1));
+        inventorySlots[1].HardSetSlot(new SlotData(35, 999));
+        inventorySlots[2].HardSetSlot(new SlotData(37, 999));
+        inventorySlots[3].HardSetSlot(new SlotData(36, 999));
+        inventorySlots[4].HardSetSlot(new SlotData(38, 999));
         inventorySlots[5].HardSetSlot(new SlotData(19, 1));
         inventorySlots[6].HardSetSlot(new SlotData(20, 1));
         inventorySlots[7].HardSetSlot(new SlotData(21, 999));
@@ -142,6 +145,10 @@ public class InventoryManager : MonoBehaviour
         }
         else
         {
+            if (currentStorage != null && storageUI.gameObject.activeSelf == true)
+            {
+                currentStorage.CloseStorage();
+            }
             Cursor.visible = false;
             Cursor.lockState = CursorLockMode.Locked;
         }
@@ -199,14 +206,14 @@ public class InventoryManager : MonoBehaviour
     {
         int itemid = GetCurrentItemId();
 
-        ItemData itemData = ItemDataManager.GetItemData(itemid);
+        Item itemData = ItemDataManager.GetItemData(itemid);
 
 
-        if (itemData is WeaponData weaponData)
+        if (itemData is WeaponItem weaponData)
         {
             player.SetObjectInHand(weaponData.weaponPrefab);
         }
-        else if (itemData is ToolData toolData)
+        else if (itemData is ToolItem toolData)
         {
             player.SetObjectInHand(toolData.toolPrefab);
         }
@@ -263,15 +270,15 @@ public class InventoryManager : MonoBehaviour
         float range = Character.interactionRayLength;
         int itemid = GetCurrentItemId();
 
-        ItemData itemData = ItemDataManager.GetItemData(itemid); 
-        if (itemData is WeaponData weaponData)
+        Item itemData = ItemDataManager.GetItemData(itemid); 
+        if (itemData is WeaponItem weaponData)
         {
             range = weaponData.range;
             int damage = weaponData.damage;
             int critChance = weaponData.critChance;
             weaponData.weaponBehaviour.Use(damage, critChance, range, camera, groundMask, world, weaponData.projectileId);
         }
-        else if (itemData is ToolData toolData)
+        else if (itemData is ToolItem toolData)
         {
             range = toolData.range;
             int power = toolData.power;
@@ -283,12 +290,36 @@ public class InventoryManager : MonoBehaviour
     {
         Ray playerRay = new Ray(camera.transform.position, camera.transform.forward);
         RaycastHit hit;
-        int itemid = GetCurrentItemId();
+        int itemId = GetCurrentItemId();
+        Item item = ItemDataManager.GetItemData(itemId);
         if (Physics.Raycast(playerRay, out hit, Character.interactionRayLength, groundMask))
         {
-            if (ItemDataManager.itemToBlockDictionary.ContainsKey(itemid))
+            if (hit.collider.GetComponent<Storage>() != null)
             {
-                BlockType type = ItemDataManager.itemToBlockDictionary[itemid];
+                if (fullInventory == false)
+                {
+                    currentStorage = hit.collider.GetComponent<Storage>();
+                    currentStorage.OpenStorage();
+                    ToggleInventory();
+                }
+            }
+            else if (hit.collider.GetComponent<CraftingStation>() != null)
+            {
+
+            }
+            else if (item is StorageItem storageItem)
+            {
+                world.PlaceStorage(hit, itemId, storageItem.prefab);
+                PlaceBlock();
+            }
+            else if (item is CraftingStationItem craftingStationItem)
+            {
+                world.PlaceCraftingStation(hit, itemId, craftingStationItem.prefab);
+                PlaceBlock();
+            }
+            else if (ItemDataManager.itemToBlockDictionary.ContainsKey(itemId))
+            {
+                BlockType type = ItemDataManager.itemToBlockDictionary[itemId];
                 world.PlaceBlock(hit, type);
                 PlaceBlock();
             }

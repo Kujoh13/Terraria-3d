@@ -24,7 +24,7 @@ public class BlockDataManager : MonoBehaviour
         {
             if (blockToItemDictionary.ContainsKey(item.blockType) == false)
             {
-                blockToItemDictionary.Add(item.blockType, item.id);
+                blockToItemDictionary.Add(item.blockType, item.item.id);
             }
         }
         tileSizeX = textureData.textureSizeX;

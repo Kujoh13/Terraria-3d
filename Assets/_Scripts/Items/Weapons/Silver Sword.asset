@@ -19,9 +19,9 @@ MonoBehaviour:
   row: 2
   col: 3
   recipe:
-  - id: 15
+  - item: {fileID: 11400000, guid: a7bb5103f9d484a47ad227e1e1d63672, type: 2}
     amount: 8
-  craftingStation: -1
+  craftingStation: {fileID: 11400000, guid: 9e3f2af62f796214d8fe2f811aeea51e, type: 2}
   damage: 14
   critChance: 4
   attackSpeed: 20

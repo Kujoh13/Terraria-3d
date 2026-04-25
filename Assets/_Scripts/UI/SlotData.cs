@@ -38,8 +38,8 @@ public class SlotData
 
     public SlotData(SlotData other)
     {
-        this.itemId = other.itemId;
-        this.itemQuantity = other.itemQuantity;
+        itemId = other.itemId;
+        itemQuantity = other.itemQuantity;
     }
 
     

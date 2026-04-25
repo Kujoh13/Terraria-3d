@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-public abstract class ItemData : ScriptableObject
+public abstract class Item : ScriptableObject
 {
     public int id;
     public string itemName;
@@ -10,12 +10,12 @@ public abstract class ItemData : ScriptableObject
     public int maxStack;
     public int row, col;
     public List<ItemRecipe> recipe;
-    public ItemData craftingStation;
+    public CraftingStationItem craftingStation;
 }
 
 [Serializable]
 public struct ItemRecipe
 {
-    public int id;
+    public Item item;
     public int amount;
 } 

@@ -1,7 +1,7 @@
 using UnityEngine;
 
 [CreateAssetMenu(menuName = "Items/Other")]
-public class OtherData : ItemData
+public class OtherItem : Item
 {
     
 }

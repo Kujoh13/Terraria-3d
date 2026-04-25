@@ -191,6 +191,10 @@ public class World : MonoBehaviour
         ChunkRenderer chunkRenderer = worldRenderer.RenderChunk(worldData, position, meshData);
         chunkRenderer.gameObject.name = $"Chunk_{position.x}_{position.y}_{position.z}";
         worldData.chunkDictionary.Add(position, chunkRenderer);
+
+        ChunkData chunkData = worldData.chunkDataDictionary[position];
+        chunkRenderer.CreateStorages(chunkData);
+        chunkRenderer.CreateCraftingStations(chunkData);
     }
 
     private WorldGenerationData GetPositionsThatPlayerSees(Vector3Int playerPosition)
@@ -268,9 +272,9 @@ public class World : MonoBehaviour
         if (chunkRenderer == null) 
             return false;
 
-        Debug.Log("position is " + (pos - Vector3Int.RoundToInt(hit.normal)));
-        Debug.Log("position place is " + pos);
-        Debug.Log(blockType);
+        //Debug.Log("position is " + (pos - Vector3Int.RoundToInt(hit.normal)));
+        //Debug.Log("position place is " + pos);
+        //Debug.Log(blockType);
 
         WorldDataHelper.SetBlock(chunkRenderer.ChunkData.worldReference, pos, blockType);
         chunkRenderer.ModifiedByPlayer = true;
@@ -288,6 +292,82 @@ public class World : MonoBehaviour
 
         chunkRenderer.UpdateChunk();
         return true;
+    }
+
+    public bool PlaceStorage(RaycastHit hit, int itemId, GameObject storagePrefab)
+    {
+        Vector3Int pos = GetBlockPos(hit) + Vector3Int.RoundToInt(hit.normal);
+        Vector3Int chunkPos = WorldDataHelper.ChunkPositionFromBlockCoords(this, pos);
+        ChunkRenderer chunkRenderer = WorldDataHelper.GetChunk(this, chunkPos);
+        if (chunkRenderer == null)
+            return false;
+
+        ChunkData chunkData = WorldDataHelper.GetChunkData(this, pos);
+        if (chunkData == null)
+        {
+            Debug.Log("null chunk data");
+            return false;
+        }
+        Storage storage = Instantiate(storagePrefab, pos, Quaternion.identity, chunkRenderer.transform).GetComponent<Storage>();
+        if (storage == null)
+        {
+            Debug.Log("null storage data");
+            return false;
+        }
+        storage.InitNewStorage(chunkData, itemId, pos);
+        chunkRenderer.ModifiedByPlayer = true;
+
+        Debug.Log("Storage placed");
+
+        return true;
+    }
+
+    public void RemoveStorage(RaycastHit hit)
+    {
+        ChunkRenderer chunkRenderer = hit.collider.GetComponent<ChunkRenderer>();
+        if (chunkRenderer == null)
+            return;
+
+        Vector3Int pos = GetBlockPos(hit);
+        ChunkData chunkData = WorldDataHelper.GetChunkData(this, pos);
+        
+        chunkData.chunkEntityData.RemoveStorageDataByPosition(pos);
+        chunkRenderer.ModifiedByPlayer = true;
+    }
+
+    public bool PlaceCraftingStation(RaycastHit hit, int itemId, GameObject craftingStationPrefab)
+    {
+        Vector3Int pos = GetBlockPos(hit) + Vector3Int.RoundToInt(hit.normal);
+        Vector3Int chunkPos = WorldDataHelper.ChunkPositionFromBlockCoords(this, pos);
+        ChunkRenderer chunkRenderer = WorldDataHelper.GetChunk(this, chunkPos);
+        if (chunkRenderer == null)
+            return false;
+
+        ChunkData chunkData = WorldDataHelper.GetChunkData(this, pos);
+        if (chunkData == null)
+        {
+            Debug.Log("null chunk data");
+            return false;
+        }
+        Instantiate(craftingStationPrefab, pos, Quaternion.identity, chunkRenderer.transform).GetComponent<Storage>();
+        chunkData.chunkEntityData.AddNewCraftingStationDataByPosition(pos, itemId);
+        chunkRenderer.ModifiedByPlayer = true;
+
+        Debug.Log("Crafting station placed");
+
+        return true;
+    }
+
+    public void RemoveCraftingStation(RaycastHit hit)
+    {
+        ChunkRenderer chunkRenderer = hit.collider.GetComponent<ChunkRenderer>();
+        if (chunkRenderer == null)
+            return;
+
+        Vector3Int pos = GetBlockPos(hit);
+        ChunkData chunkData = WorldDataHelper.GetChunkData(this, pos);
+        chunkData.chunkEntityData.RemoveCraftingStationDataByPosition(pos);
+        chunkRenderer.ModifiedByPlayer = true;
     }
 
     public BlockType GetBlockType(RaycastHit hit)

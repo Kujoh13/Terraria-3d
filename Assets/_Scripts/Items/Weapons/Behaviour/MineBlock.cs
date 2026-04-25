@@ -9,18 +9,31 @@ public class MineBlock : ToolBehaviour
         RaycastHit hit;
         if (Physics.Raycast(playerRay, out hit, range, groundMask))
         {
-            BlockType type = world.GetBlockType(hit);
-            if (BlockDataManager.blockToItemDictionary.ContainsKey(type))
+            if (hit.collider.GetComponent<Storage>() != null)
             {
-                int itemId = BlockDataManager.blockToItemDictionary[type];
-                ItemData itemData = ItemDataManager.GetItemData(itemId);
-                if (itemData is BlockData blockData)
+                world.RemoveStorage(hit);
+                Destroy(hit.collider.gameObject);
+            }
+            else if (hit.collider.GetComponent<CraftingStation>() != null)
+            {
+                world.RemoveCraftingStation(hit);
+                Destroy(hit.collider.gameObject);
+            }
+            else
+            {
+                BlockType type = world.GetBlockType(hit);
+                if (BlockDataManager.blockToItemDictionary.ContainsKey(type))
                 {
-                    if (power >= blockData.powerNeeded && blockData.toolType == BlockToolType.Pickaxe)
+                    int itemId = BlockDataManager.blockToItemDictionary[type];
+                    Item itemData = ItemDataManager.GetItemData(itemId);
+                    if (itemData is BlockItem blockData)
                     {
-                        InventoryManager.Instance.AddItemToInventory(new SlotData(itemId, 1));
-                        world.SetBlock(hit, BlockType.Air);
-                        Debug.Log("Mined block type of " + type);
+                        if (power >= blockData.powerNeeded && blockData.toolType == BlockToolType.Pickaxe)
+                        {
+                            InventoryManager.Instance.AddItemToInventory(new SlotData(itemId, 1));
+                            world.SetBlock(hit, BlockType.Air);
+                            Debug.Log("Mined block type of " + type);
+                        }
                     }
                 }
             }

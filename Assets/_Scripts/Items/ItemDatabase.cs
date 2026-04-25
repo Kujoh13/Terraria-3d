@@ -4,5 +4,5 @@ using UnityEngine;
 [CreateAssetMenu(menuName = "Database/Items")]
 public class ItemDatabase : ScriptableObject
 {
-    public List<ItemData> items;
+    public List<Item> items;
 }
