@@ -11,7 +11,7 @@ GameObject:
   - component: {fileID: 4821686110925601423}
   - component: {fileID: -8723631620378071922}
   - component: {fileID: 711048237355067287}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Workbench
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -46,6 +46,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5ac7accc77f0a1e419c3305844ed2581, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CraftingStation
+  itemId: 35
 --- !u!65 &711048237355067287
 BoxCollider:
   m_ObjectHideFlags: 0

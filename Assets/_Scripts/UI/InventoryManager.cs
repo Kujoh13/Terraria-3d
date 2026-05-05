@@ -1,8 +1,10 @@
+using NUnit.Framework;
+using System.Collections.Generic;
 using System.Linq;
 using TMPro;
 using UnityEngine;
-using UnityEngine.LightTransport;
 using UnityEngine.UI;
+using static UnityEditor.Progress;
 
 public class InventoryManager : MonoBehaviour
 {
@@ -28,7 +30,6 @@ public class InventoryManager : MonoBehaviour
     private int currentItemPosition = 0;
     private Character player;
 
-    public Transform storageUI;
     private Storage currentStorage;
 
     private void Awake()
@@ -109,6 +110,52 @@ public class InventoryManager : MonoBehaviour
         }
     }
 
+    public bool ExtractFromSlot(InventorySlot slot)
+    {
+        if (dataInHand == null || dataInHand.itemId == -1)
+        {
+            dataInHand = new SlotData(slot.GetData().itemId, 1);
+            UpdateItemInHand();
+            return true;
+        }
+        else
+        {
+            if (dataInHand.itemId != slot.GetData().itemId)
+            {
+                return false;
+            }
+            else
+            {
+                dataInHand.itemQuantity++;
+                UpdateItemInHand();
+                return true;
+            }
+        }
+    }
+
+    public bool OnItemCraft(int itemId)
+    {
+        if (dataInHand == null || dataInHand.itemId == -1)
+        {
+            dataInHand = new SlotData(itemId, 1);
+            UpdateItemInHand();
+            return true;
+        }
+        else
+        {
+            if (dataInHand.itemId != itemId)
+            {
+                return false;
+            }
+            else
+            {
+                dataInHand.itemQuantity++;
+                UpdateItemInHand();
+                return true;
+            }
+        }
+    }
+
     private void TestInventory()
     {
         inventorySlots[0].HardSetSlot(new SlotData(0, 999));
@@ -128,6 +175,8 @@ public class InventoryManager : MonoBehaviour
         inventorySlots[14].HardSetSlot(new SlotData(28, 1));
         inventorySlots[15].HardSetSlot(new SlotData(29, 1));
         inventorySlots[16].HardSetSlot(new SlotData(31, 1));
+        inventorySlots[17].HardSetSlot(new SlotData(13, 10));
+        inventorySlots[18].HardSetSlot(new SlotData(6, 999));
     }
 
     private void ToggleInventory()
@@ -145,10 +194,11 @@ public class InventoryManager : MonoBehaviour
         }
         else
         {
-            if (currentStorage != null && storageUI.gameObject.activeSelf == true)
+            if (currentStorage != null && StorageUI.Instance.gameObject.activeSelf == true)
             {
                 currentStorage.CloseStorage();
             }
+            CraftingInterface.Instance.CloseCraftingInterface();
             Cursor.visible = false;
             Cursor.lockState = CursorLockMode.Locked;
         }
@@ -204,6 +254,8 @@ public class InventoryManager : MonoBehaviour
 
     private void UpdateObjectInHand()
     {
+        if (player == null) return;
+
         int itemid = GetCurrentItemId();
 
         Item itemData = ItemDataManager.GetItemData(itemid);
@@ -244,6 +296,26 @@ public class InventoryManager : MonoBehaviour
         return false;
     }
 
+    public void RemoveItemFromInventory(SlotData slotData)
+    {
+        for (int i = 0; i < rowCount * columnCount; i++)
+        {
+            if (inventorySlots[i].GetDataItemId() == slotData.itemId)
+            {
+                int left = inventorySlots[i].RemoveAmount(slotData.itemQuantity);
+                if (left == 0) return;
+                else
+                {
+                    slotData.itemQuantity = left;
+                }
+            }
+        }
+        if (slotData.itemQuantity > 0)
+        {
+            StorageUI.Instance.RemoveItem(slotData);
+        }
+    }
+
     public void PlaceBlock()
     {
         inventorySlots[currentItemPosition].PlaceBlock();
@@ -273,16 +345,22 @@ public class InventoryManager : MonoBehaviour
         Item itemData = ItemDataManager.GetItemData(itemid); 
         if (itemData is WeaponItem weaponData)
         {
-            range = weaponData.range;
-            int damage = weaponData.damage;
-            int critChance = weaponData.critChance;
-            weaponData.weaponBehaviour.Use(damage, critChance, range, camera, groundMask, world, weaponData.projectileId);
+            if (player.CanAttack(weaponData.attackSpeed))
+            {
+                range = weaponData.range;
+                int damage = weaponData.damage;
+                int critChance = weaponData.critChance;
+                weaponData.weaponBehaviour.Use(damage, critChance, range, camera, groundMask, world, weaponData.projectileId);
+            }
         }
         else if (itemData is ToolItem toolData)
         {
-            range = toolData.range;
-            int power = toolData.power;
-            toolData.toolBehaviour.Use(range, power, camera, groundMask, world);
+            if (player.CanAttack(toolData.attackSpeed))
+            {
+                range = toolData.range;
+                int power = toolData.power;
+                toolData.toolBehaviour.Use(range, power, camera, groundMask, world);
+            }
         }  
     }
 

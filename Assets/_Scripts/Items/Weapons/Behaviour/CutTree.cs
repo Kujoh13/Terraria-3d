@@ -18,8 +18,8 @@ public class CutTree : ToolBehaviour
                 {
                     if (power >= blockData.powerNeeded && blockData.toolType == BlockToolType.Axe)
                     {
-                        InventoryManager.Instance.AddItemToInventory(new SlotData(itemId, 1));
                         world.SetBlock(hit, BlockType.Air);
+                        ItemDropManager.Instance.CreateItemDrop(itemId, 1, hit.point);
                         Debug.Log("Chopped tree type of " + type);
                     }
                 }

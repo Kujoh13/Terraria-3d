@@ -293,7 +293,7 @@ public class World : MonoBehaviour
         chunkRenderer.UpdateChunk();
         return true;
     }
-
+    #region Storage
     public bool PlaceStorage(RaycastHit hit, int itemId, GameObject storagePrefab)
     {
         Vector3Int pos = GetBlockPos(hit) + Vector3Int.RoundToInt(hit.normal);
@@ -334,6 +334,9 @@ public class World : MonoBehaviour
         chunkData.chunkEntityData.RemoveStorageDataByPosition(pos);
         chunkRenderer.ModifiedByPlayer = true;
     }
+    #endregion
+
+    #region Crafting Station
 
     public bool PlaceCraftingStation(RaycastHit hit, int itemId, GameObject craftingStationPrefab)
     {
@@ -349,7 +352,7 @@ public class World : MonoBehaviour
             Debug.Log("null chunk data");
             return false;
         }
-        Instantiate(craftingStationPrefab, pos, Quaternion.identity, chunkRenderer.transform).GetComponent<Storage>();
+        Instantiate(craftingStationPrefab, pos, Quaternion.identity, chunkRenderer.transform);
         chunkData.chunkEntityData.AddNewCraftingStationDataByPosition(pos, itemId);
         chunkRenderer.ModifiedByPlayer = true;
 
@@ -369,6 +372,7 @@ public class World : MonoBehaviour
         chunkData.chunkEntityData.RemoveCraftingStationDataByPosition(pos);
         chunkRenderer.ModifiedByPlayer = true;
     }
+    #endregion
 
     public BlockType GetBlockType(RaycastHit hit)
     {
@@ -450,8 +454,9 @@ public class World : MonoBehaviour
 
     public void GenerateMob()
     {
-        GameObject mob = Instantiate(mobPrefab, new Vector3(0, 20, 0), Quaternion.identity);
-        AddMob(mob.transform);
+        //GameObject mob = Instantiate(mobPrefab, new Vector3(0, 20, 0), Quaternion.identity);
+        //AddMob(mob.transform);
+        ItemDropManager.Instance.CreateItemDrop(0, 1, new Vector3(0, 20, 0));
     }
 
     public void SaveWorld()

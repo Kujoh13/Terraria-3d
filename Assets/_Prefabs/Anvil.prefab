@@ -13,7 +13,7 @@ GameObject:
   - component: {fileID: 4903736838936941765}
   - component: {fileID: -4392093689649046534}
   - component: {fileID: -5338371073628108893}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Anvil
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -104,6 +104,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5ac7accc77f0a1e419c3305844ed2581, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CraftingStation
+  itemId: 37
 --- !u!65 &-5338371073628108893
 BoxCollider:
   m_ObjectHideFlags: 0

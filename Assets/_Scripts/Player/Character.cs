@@ -22,10 +22,13 @@ public class Character : MonoBehaviour
     public LayerMask groundMask;
 
     public float grappleDistance = 10f;
+    public float craftingStationRange = 15f;
     public float pullSpeed = 15f;
     private bool isGrappling = false;
     private Vector3 grapplePoint;
     private LineRenderer lr;
+
+    private float atttackCoolDown = 0;
 
     public World world;
 
@@ -47,6 +50,7 @@ public class Character : MonoBehaviour
         playerInput.OnStartGrapple += HandleStartGrapple;
         playerInput.OnStopGrapple += HandleStopGrapple;
         InventoryManager.Instance.UpdatePlayer(this);
+        CraftingInterface.Instance.UpdatePlayer(this);
     }
 
     private void HandleMouseLeftClick()
@@ -107,6 +111,20 @@ public class Character : MonoBehaviour
                 }
             }
 
+        }
+        if (atttackCoolDown > 0)
+        {
+            atttackCoolDown -= Time.deltaTime;
+        }
+    }
+
+    public bool CanAttack(float cooldown)
+    {
+        if (atttackCoolDown > 0) return false;
+        else
+        {
+            //atttackCoolDown = cooldown;
+            return true;
         }
     }
 

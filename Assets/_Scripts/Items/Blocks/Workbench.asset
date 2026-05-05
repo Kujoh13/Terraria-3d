@@ -18,6 +18,8 @@ MonoBehaviour:
   maxStack: 9999
   row: 4
   col: 3
-  recipe: []
+  recipe:
+  - item: {fileID: 11400000, guid: f078b1e6a66abe842baf603db14bc090, type: 2}
+    amount: 10
   craftingStation: {fileID: 0}
   prefab: {fileID: 3983805030334622659, guid: e984735430001874f9f1a1892759c253, type: 3}

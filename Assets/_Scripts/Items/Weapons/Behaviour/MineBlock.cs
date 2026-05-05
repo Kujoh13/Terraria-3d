@@ -30,8 +30,8 @@ public class MineBlock : ToolBehaviour
                     {
                         if (power >= blockData.powerNeeded && blockData.toolType == BlockToolType.Pickaxe)
                         {
-                            InventoryManager.Instance.AddItemToInventory(new SlotData(itemId, 1));
                             world.SetBlock(hit, BlockType.Air);
+                            ItemDropManager.Instance.CreateItemDrop(itemId, 1, hit.point);
                             Debug.Log("Mined block type of " + type);
                         }
                     }

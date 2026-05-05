@@ -41,6 +41,5 @@ public class SlotData
         itemId = other.itemId;
         itemQuantity = other.itemQuantity;
     }
-
     
 }

@@ -92,6 +92,18 @@ public class TerrainGenerator: MonoBehaviour
         BiomeGenerator dominantBiome = SelectBiome(dominantIndex);
 
         return new BiomeGeneratorSelection(dominantBiome, Mathf.RoundToInt(blendedHeight));
+
+        /////use average height to smooth the transition between 2 biomes 
+        //List<BiomeSelectionHelper> biomeSelecionHelpers = GetBiomeGeneratorSelectionHelpers(worldPosition); 
+        //BiomeGenerator generator_0 = SelectBiome(biomeSelecionHelpers[0].Index); 
+        //BiomeGenerator generator_1 = SelectBiome(biomeSelecionHelpers[1].Index); 
+        //float distance = Vector3.Distance(biomeCenters[biomeSelecionHelpers[0].Index], biomeCenters[biomeSelecionHelpers[1].Index]); 
+        //float weight_0 = biomeSelecionHelpers[0].Distance / distance; 
+        //float weight_1 = 1 - weight_0; 
+        //int terrainHeightNoise_0 = generator_0.GetSurfaceHeightNoise(worldPosition.x, worldPosition.z, data.chunkHeight); 
+        //int terrainHeightNoise_1 = generator_1.GetSurfaceHeightNoise(worldPosition.x, worldPosition.z, data.chunkHeight); 
+        //int average = Mathf.RoundToInt(terrainHeightNoise_0 * weight_0 + terrainHeightNoise_1 * weight_1); 
+        //return new BiomeGeneratorSelection(generator_0, Mathf.RoundToInt(average));
     }
 
     private BiomeGenerator SelectBiome(int index)
@@ -118,7 +130,7 @@ public class TerrainGenerator: MonoBehaviour
         {
             Index = index,
             Distance = Vector3.Distance(center, position),
-        }).OrderBy(helper => helper.Distance).Take(4).ToList();
+        }).OrderBy(helper => helper.Distance).Take(8).ToList();
     }
 
     private struct BiomeSelectionHelper
@@ -132,7 +144,7 @@ public class TerrainGenerator: MonoBehaviour
     {
         biomeCenters = new List<Vector3Int>();
         biomeCenters = BiomeCenterFinder.CalculateBiomeCenters(playerPosition, drawRange, mapSize);
-        for (int i = 0; i < 1; i++)
+        for (int i = 0; i < biomeCenters.Count; i++)
         {
             Vector2Int domainWarpingOffset = biomeDomainWarping.GenerateDomainOffsetInt(biomeCenters[i].x, biomeCenters[i].z);
             biomeCenters[i] += new Vector3Int(domainWarpingOffset.x, 0, domainWarpingOffset.y);

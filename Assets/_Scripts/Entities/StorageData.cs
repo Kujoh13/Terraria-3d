@@ -7,7 +7,7 @@ public class StorageData
 
     public StorageData()
     {
-        slotDatas = new SlotData[Storage.storageRow * Storage.storageCol];
+        slotDatas = new SlotData[StorageUI.Instance.storageRow * StorageUI.Instance.storageCol];
         for (int i = 0; i < slotDatas.Length; i++)
         {
             slotDatas[i] = new SlotData();

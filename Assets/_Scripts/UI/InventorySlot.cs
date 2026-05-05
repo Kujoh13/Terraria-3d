@@ -1,26 +1,43 @@
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-public class InventorySlot : MonoBehaviour
+public class InventorySlot : MonoBehaviour, IPointerClickHandler
 {
     private SlotData slotData;
     public Image itemSprite;
     public TextMeshProUGUI quantityText;
+    [SerializeField] private Button button;
 
     private void Awake()
     {
         slotData = new SlotData();
         itemSprite.gameObject.SetActive(false);
     }
-    private void Start()
-    {
-        Button button = gameObject.AddComponent<Button>();
 
-        button.onClick.AddListener(() =>
+    public void OnPointerClick(PointerEventData eventData)
+    {
+        if (eventData.button == PointerEventData.InputButton.Left)
         {
-            InventoryManager.Instance.OnSlotClicked(this);
-        });
+            OnLeftClick();
+        }
+        else if (eventData.button == PointerEventData.InputButton.Right)
+        {
+            OnRightClick();
+        }
+    }
+    private void OnLeftClick()
+    {
+        InventoryManager.Instance.OnSlotClicked(this);
+    }
+    
+    private void OnRightClick()
+    {
+        if (InventoryManager.Instance.ExtractFromSlot(this))
+        {
+            RemoveAmount(1);
+        }
     }
 
     public SlotData SetSlot(SlotData other)
@@ -53,6 +70,15 @@ public class InventorySlot : MonoBehaviour
             UpdateItem();
             return new SlotData(slotData.itemId, other.itemQuantity - used);
         }
+    }
+
+    public int RemoveAmount(int amount)
+    {
+        int left = Mathf.Max(0, amount - slotData.itemQuantity);
+        slotData.itemQuantity = Mathf.Max(0, slotData.itemQuantity - amount);
+        if (slotData.itemQuantity == 0) slotData.itemId = -1;
+        UpdateItem();
+        return left;
     }
 
     public void HardSetSlot(SlotData data)
