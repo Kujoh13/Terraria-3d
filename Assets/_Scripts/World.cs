@@ -11,8 +11,9 @@ using UnityEngine.Events;
 public class World : MonoBehaviour
 {
     public int mapSizeInChunks = 6;
-    public int chunkSize = 16, chunkHeight = 100;
-    public int chunkRenderDistance = 8;
+    public int chunkSize = 16;
+    public int chunkRenderDistanceHorizon = 8;
+    public int chunkRenderDistanceVertical = 1;
     public static int projectileLimit = 100;
     public static int mobLimit = 16;
 
@@ -41,7 +42,6 @@ public class World : MonoBehaviour
     {
         worldData = new WorldData
         {
-            chunkHeight = this.chunkHeight,
             chunkSize = this.chunkSize,
             chunkDataDictionary = new Dictionary<Vector3Int, ChunkData>(),
             chunkDictionary = new Dictionary<Vector3Int, ChunkRenderer>(),
@@ -60,7 +60,7 @@ public class World : MonoBehaviour
 
     private async Task GenerateWorld(Vector3Int position)
     {
-        terrainGenerator.GenerateBiomePoints(position, chunkRenderDistance, chunkSize, mapSeedOffset);
+        terrainGenerator.GenerateBiomePoints(position, chunkRenderDistanceHorizon, chunkSize, mapSeedOffset);
 
         WorldGenerationData worldGenerationData = await Task.Run(() => GetPositionsThatPlayerSees(position), tasktokenSource.Token);
 
@@ -100,7 +100,7 @@ public class World : MonoBehaviour
 
         List<ChunkData> dataToRender = worldData.chunkDataDictionary
             .Where(keyvaluepair => worldGenerationData.chunkPositionsToCreate.Contains(keyvaluepair.Key))
-            .Select(keyvauepair => keyvauepair.Value)
+            .Select(keyvaluepair => keyvaluepair.Value)
             .ToList();
 
         try
@@ -112,11 +112,7 @@ public class World : MonoBehaviour
             Debug.Log("Task cancelled");
             return;
         }
-        
-
         StartCoroutine(ChunkCreationCoroutine(meshDataDictionary));
-
-        OnWorldCreated?.Invoke();
     }
 
     private void AddTreeLeaves(ChunkData chunkData)
@@ -161,7 +157,7 @@ public class World : MonoBehaviour
                 {
                     tasktokenSource.Token.ThrowIfCancellationRequested();
                 }
-                ChunkData data = new ChunkData(chunkSize, chunkHeight, this, pos);
+                ChunkData data = new ChunkData(chunkSize, this, pos);
                 ChunkData newData = terrainGenerator.GenerateChunkData(data, mapSeedOffset);
                 ChunkData loadedData = WorldDataSaveSystem.Load(worldName, newData);
                 dictionary.TryAdd(pos, loadedData);
@@ -271,10 +267,6 @@ public class World : MonoBehaviour
         ChunkRenderer chunkRenderer = WorldDataHelper.GetChunk(this, chunkPos);
         if (chunkRenderer == null) 
             return false;
-
-        //Debug.Log("position is " + (pos - Vector3Int.RoundToInt(hit.normal)));
-        //Debug.Log("position place is " + pos);
-        //Debug.Log(blockType);
 
         WorldDataHelper.SetBlock(chunkRenderer.ChunkData.worldReference, pos, blockType);
         chunkRenderer.ModifiedByPlayer = true;
@@ -454,9 +446,8 @@ public class World : MonoBehaviour
 
     public void GenerateMob()
     {
-        //GameObject mob = Instantiate(mobPrefab, new Vector3(0, 20, 0), Quaternion.identity);
-        //AddMob(mob.transform);
-        ItemDropManager.Instance.CreateItemDrop(0, 1, new Vector3(0, 20, 0));
+        GameObject mob = Instantiate(mobPrefab, new Vector3(0, 20, 0), Quaternion.identity);
+        AddMob(mob.transform);
     }
 
     public void SaveWorld()
@@ -482,7 +473,6 @@ public struct WorldGenerationData
 public struct WorldData
 {
     public int chunkSize;
-    public int chunkHeight;
     public Dictionary<Vector3Int, ChunkData> chunkDataDictionary;
     public Dictionary<Vector3Int, ChunkRenderer> chunkDictionary;
 }

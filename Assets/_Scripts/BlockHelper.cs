@@ -27,7 +27,6 @@ public static class BlockHelper
 
             if (neighbourBlockType != BlockType.Nothing && BlockDataManager.blockTextureDataDictionary[neighbourBlockType].isSolid == false)
             {
-
                 if (blockType == BlockType.Water)
                 {
                     if (neighbourBlockType == BlockType.Air)
@@ -37,7 +36,6 @@ public static class BlockHelper
                 {
                     meshData = GetFaceDataIn(direction, chunk, x, y, z, meshData, blockType);
                 }
-
             }
         }
 
@@ -49,7 +47,6 @@ public static class BlockHelper
         GetFaceVertices(direction, x, y, z, meshData, blockType);
         meshData.AddQuadTriangles(BlockDataManager.blockTextureDataDictionary[blockType].generatesCollider);
         meshData.uvs.AddRange(FaceUVs(direction, blockType));
-
 
         return meshData;
     }

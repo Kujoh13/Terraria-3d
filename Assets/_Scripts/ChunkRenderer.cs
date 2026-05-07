@@ -120,8 +120,8 @@ public class ChunkRenderer : MonoBehaviour
                     Gizmos.color = new Color(1, 0, 1, 0.4f);
                 }
 
-                Gizmos.DrawCube(transform.position + new Vector3(ChunkData.chunkSize / 2f, ChunkData.chunkHeight / 2f, ChunkData.chunkSize / 2f)
-                    , new Vector3(ChunkData.chunkSize, ChunkData.chunkHeight, ChunkData.chunkSize));
+                Gizmos.DrawCube(transform.position + Vector3.one * ChunkData.chunkSize / 2f
+                    , Vector3.one * ChunkData.chunkSize);
             }
         }
 

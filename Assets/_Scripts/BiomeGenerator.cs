@@ -4,6 +4,8 @@ using UnityEngine;
 
 public class BiomeGenerator: MonoBehaviour
 {
+    public int biomeMaxHeight;
+
     public NoiseSettings biomeNoiseSettings;
 
     public DomainWarping domainWarping;
@@ -22,14 +24,14 @@ public class BiomeGenerator: MonoBehaviour
         int groundPosition;
         if (terrainSurfaceHeightNoise.HasValue == false)
         {
-            groundPosition = GetSurfaceHeightNoise(data.worldPosition.x + x, data.worldPosition.z + z, data.chunkHeight);
+            groundPosition = GetSurfaceHeightNoise(data.worldPosition.x + x, data.worldPosition.z + z, biomeMaxHeight);
         }
         else
         {
             groundPosition = terrainSurfaceHeightNoise.Value;
         }
 
-        for (int y = data.worldPosition.y; y < data.worldPosition.y + data.chunkHeight; y++)
+        for (int y = data.worldPosition.y; y < data.worldPosition.y + data.chunkSize; y++)
         {
             startLayerHandler.Handle(data, x, y, z, groundPosition, mapSeedOffset);
         }

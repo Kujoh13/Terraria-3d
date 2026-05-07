@@ -18,9 +18,9 @@ public static class BiomeCenterFinder
         new Vector2Int(1, 0),
     };
 
-    public static List<Vector3Int> CalculateBiomeCenters(Vector3 playerPosition, int drawRange, int mapSize)
+    public static List<Vector3Int> CalculateBiomeCenters(Vector3 playerPosition, int chunkRenderDistance, int chunkSize)
     {
-        int biomeLength = drawRange * mapSize;
+        int biomeLength = chunkRenderDistance * chunkSize;
 
         Vector3Int origin = new Vector3Int(
             Mathf.RoundToInt(playerPosition.x / biomeLength) * biomeLength,

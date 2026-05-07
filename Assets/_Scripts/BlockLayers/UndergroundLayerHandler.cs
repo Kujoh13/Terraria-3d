@@ -4,6 +4,8 @@ public class UndergroundLayerHandler : BlockLayerHandler
 {
     public BlockType undergroundBlockType;
 
+    public int surfaceDepth = 10;
+
     public OreGenerator oreGenerator;
 
     protected override bool TryHandling(
@@ -14,7 +16,7 @@ public class UndergroundLayerHandler : BlockLayerHandler
     {
         if (y < surfaceHeightNoise)
         {
-            if (oreGenerator != null)
+            if (oreGenerator != null && y + surfaceDepth < surfaceHeightNoise)
             {
                 oreGenerator.TryGenerateOre(chunkData, x, y, z, mapSeedOffset, undergroundBlockType);
             }

@@ -22,5 +22,5 @@ public enum BlockType
     Copper,
     Iron,
     Silver,
-    Platium,
+    Platinum,
 }

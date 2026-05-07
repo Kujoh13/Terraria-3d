@@ -46,7 +46,7 @@ public class TreeLayerHandler : BlockLayerHandler
 
     protected override bool TryHandling(ChunkData chunkData, int x, int y, int z, int surfaceHeightNoise, Vector2Int mapSeedOffset)
     {
-        if (chunkData.worldPosition.y < 0)
+        if (y < 0)
             return false;
         Vector2Int pos = new Vector2Int(chunkData.worldPosition.x + x, chunkData.worldPosition.z + z);
         if (surfaceHeightNoise < terrainHeightLimit && chunkData.treeData.treePositions.Contains(pos))

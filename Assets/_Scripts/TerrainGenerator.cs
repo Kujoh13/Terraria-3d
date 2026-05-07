@@ -7,10 +7,15 @@ public class TerrainGenerator: MonoBehaviour
 {
     [SerializeField]
     List<Vector3Int> biomeCenters = new List<Vector3Int>();
-    List<float> biomeNoise = new List<float>();
+
+    private List<float> biomeTemperature = new List<float>();
+    private List<float> biomeHumidity = new List<float>();
 
     [SerializeField]
-    private NoiseSettings biomeNoiseSettings;
+    private NoiseSettings biomeTemperatureNoise;
+
+    [SerializeField]
+    private NoiseSettings biomeHumidityNoise;
 
     public DomainWarping biomeDomainWarping;
 
@@ -19,6 +24,7 @@ public class TerrainGenerator: MonoBehaviour
 
     public ChunkData GenerateChunkData(ChunkData data, Vector2Int mapSeedOffset)
     {
+        //Debug.Log($"Chunk {data.worldPosition}");
         BiomeGeneratorSelection biomeSelection = SelectBiomeGenerator(data.worldPosition, data, true);
         data.treeData = biomeSelection.biomeGenerator.GetTreeData(data, mapSeedOffset);
         for (int x = 0; x < data.chunkSize; x++)
@@ -26,7 +32,7 @@ public class TerrainGenerator: MonoBehaviour
             for (int z = 0; z < data.chunkSize; z++)
             {
                 biomeSelection = SelectBiomeGenerator(new Vector3Int(data.worldPosition.x + x, 0, data.worldPosition.z + z), data);
-                data = biomeSelection.biomeGenerator.ProcessChunkColumn(data, x, z, mapSeedOffset, biomeSelection.terrainSurfaceNoise);
+                data = biomeSelection.biomeGenerator.ProcessChunkColumn(data, x, z, mapSeedOffset, biomeSelection.terrainSurfaceHeight);
             }
         }
         return data;
@@ -41,8 +47,8 @@ public class TerrainGenerator: MonoBehaviour
             worldPosition += new Vector3Int(domainOffset.x, 0, domainOffset.y);
         }
 
-        // Get the 4 nearest biome centers
-        List<BiomeSelectionHelper> nearestBiomes = GetClosestBiomeIndex(worldPosition);
+        // Get the nearest biome centers
+        List<BiomeSelectionHelper> nearestBiomes = GetClosestBiomeIndex(worldPosition, 4);
 
         // Calculate inverse-distance weights (closer biomes contribute more)
         float totalWeight = 0f;
@@ -62,7 +68,7 @@ public class TerrainGenerator: MonoBehaviour
             totalWeight += weight;
 
             BiomeGenerator biomeGen = SelectBiome(nearestBiomes[i].Index);
-            heights[i] = biomeGen.GetSurfaceHeightNoise(worldPosition.x, worldPosition.z, data.chunkHeight);
+            heights[i] = biomeGen.GetSurfaceHeightNoise(worldPosition.x, worldPosition.z, biomeGen.biomeMaxHeight);
         }
 
         // Normalize weights
@@ -108,29 +114,26 @@ public class TerrainGenerator: MonoBehaviour
 
     private BiomeGenerator SelectBiome(int index)
     {
-        float temp = biomeNoise[index];
+        float temperature = biomeTemperature[index];
+        float humidity = biomeHumidity[index];
         foreach (var data in biomeGeneratorsData)
         {
-            if (temp >= data.templateStartThreshold && temp < data.templateEndThreshold)
+            if (temperature >= data.temperatureStartThreshold && temperature < data.temperatureEndThreshold
+                && humidity >= data.humidityStartThreshold && humidity < data.humidityEndThreshold)
                 return data.biomeGenerator;
         }
         return biomeGeneratorsData[0].biomeGenerator;
     }
 
-    private List<BiomeSelectionHelper> GetBiomeGeneratorSelectionHelpers(Vector3Int position)
+    private List<BiomeSelectionHelper> GetClosestBiomeIndex(Vector3Int position, int amount)
     {
         position.y = 0;
-        return GetClosestBiomeIndex(position);
-    }
-
-    private List<BiomeSelectionHelper> GetClosestBiomeIndex(Vector3Int position)
-    {
         return biomeCenters.Select((center, index) => 
         new BiomeSelectionHelper
         {
             Index = index,
             Distance = Vector3.Distance(center, position),
-        }).OrderBy(helper => helper.Distance).Take(8).ToList();
+        }).OrderBy(helper => helper.Distance).Take(amount).ToList();
     }
 
     private struct BiomeSelectionHelper
@@ -140,23 +143,35 @@ public class TerrainGenerator: MonoBehaviour
         public float Distance;
     }
 
-    public void GenerateBiomePoints(Vector3 playerPosition, int drawRange, int mapSize, Vector2Int mapSeedOffset)
+    public void GenerateBiomePoints(Vector3 playerPosition, int chunkRenderDistance, int chunkSize, Vector2Int mapSeedOffset)
     {
         biomeCenters = new List<Vector3Int>();
-        biomeCenters = BiomeCenterFinder.CalculateBiomeCenters(playerPosition, drawRange, mapSize);
+        //biomeCenters = BiomeCenterFinder.CalculateBiomeCenters(playerPosition, chunkRenderDistance, chunkSize);
+        biomeCenters = BiomeCenterFinder.CalculateBiomeCenters(playerPosition, 1, chunkSize);
         for (int i = 0; i < biomeCenters.Count; i++)
         {
             Vector2Int domainWarpingOffset = biomeDomainWarping.GenerateDomainOffsetInt(biomeCenters[i].x, biomeCenters[i].z);
             biomeCenters[i] += new Vector3Int(domainWarpingOffset.x, 0, domainWarpingOffset.y);
         }
 
-        biomeNoise = CalculateBiomeNoise(biomeCenters, mapSeedOffset);   
+        biomeTemperature = CalculateBiomeTemperature(biomeCenters, mapSeedOffset);   
+        biomeHumidity = CalculateBiomeHumidity(biomeCenters, mapSeedOffset);
+        for (int i = 0; i < biomeHumidity.Count; i++)
+        {
+            Debug.Log($"Center: {biomeCenters[i]} temperature: {biomeTemperature[i]} humidity: {biomeHumidity[i]}");
+        }
     }
 
-    private List<float> CalculateBiomeNoise(List<Vector3Int> biomeCenters, Vector2Int mapSeedOffset)
+    private List<float> CalculateBiomeTemperature(List<Vector3Int> biomeCenters, Vector2Int mapSeedOffset)
     {
-        biomeNoiseSettings.worldOffset = mapSeedOffset;
-        return biomeCenters.Select(center => MyNoise.OctavePerlin(center.x, center.z, biomeNoiseSettings)).ToList();
+        biomeTemperatureNoise.worldOffset = mapSeedOffset;
+        return biomeCenters.Select(center => MyNoise.OctavePerlin(center.x, center.z, biomeTemperatureNoise)).ToList();
+    }
+
+    private List<float> CalculateBiomeHumidity(List<Vector3Int> biomeCenters, Vector2Int mapSeedOffset)
+    {
+        biomeHumidityNoise.worldOffset = mapSeedOffset;
+        return biomeCenters.Select(center => MyNoise.OctavePerlin(center.x, center.z, biomeHumidityNoise)).ToList();
     }
 
     private void OnDrawGizmos()
@@ -174,18 +189,21 @@ public class TerrainGenerator: MonoBehaviour
 public struct BiomeData
 {
     [Range(0f, 1f)]
-    public float templateStartThreshold, templateEndThreshold;
+    public float temperatureStartThreshold, temperatureEndThreshold;
+
+    [Range(0f, 1f)]
+    public float humidityStartThreshold, humidityEndThreshold;
     public BiomeGenerator biomeGenerator;
 }
 
 public class BiomeGeneratorSelection
 {
     public BiomeGenerator biomeGenerator = null;
-    public int? terrainSurfaceNoise = null;
+    public int? terrainSurfaceHeight = null;
 
-    public BiomeGeneratorSelection(BiomeGenerator biomeGenerator, int? terrainSurfaceNoise = null)
+    public BiomeGeneratorSelection(BiomeGenerator biomeGenerator, int? terrainSurfaceHeight = null)
     {
         this.biomeGenerator = biomeGenerator;
-        this.terrainSurfaceNoise = terrainSurfaceNoise;
+        this.terrainSurfaceHeight = terrainSurfaceHeight;
     }
 }

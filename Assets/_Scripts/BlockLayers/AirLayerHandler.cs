@@ -6,7 +6,7 @@ public class AirLayerHandler : BlockLayerHandler
     {
         if (y > surfaceHeightNoise)
         {
-            Vector3Int position = new Vector3Int(x, y, z);
+            Vector3Int position = new Vector3Int(x, y - chunkData.worldPosition.y, z);
             Chunk.SetBlock(chunkData, position, BlockType.Air);
             return true;
         }

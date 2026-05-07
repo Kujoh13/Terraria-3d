@@ -7,7 +7,7 @@ public class GameManager : MonoBehaviour
 {
     public GameObject playerPrefab;
     private GameObject player;
-    public Vector3Int currentPlayerChunkPosition;
+    public Vector3Int currentPlayerChunkPosition = Vector3Int.zero;
     private Vector3Int currentChunkCenter = Vector3Int.zero;
 
     public World world;
@@ -42,8 +42,8 @@ public class GameManager : MonoBehaviour
         yield return new WaitForSeconds(detectionTime);
         if (
             Mathf.Abs(currentChunkCenter.x - player.transform.position.x) > world.chunkSize ||
-            Mathf.Abs(currentChunkCenter.z - player.transform.position.z) > world.chunkSize ||
-            Mathf.Abs(currentPlayerChunkPosition.y - player.transform.position.y) > world.chunkHeight
+            Mathf.Abs(currentChunkCenter.y - player.transform.position.y) > world.chunkSize ||
+            Mathf.Abs(currentChunkCenter.z - player.transform.position.z) > world.chunkSize
             )
         {
             world.LoadAdditionalChunksRequest(player);
@@ -58,6 +58,7 @@ public class GameManager : MonoBehaviour
     {
         currentPlayerChunkPosition = WorldDataHelper.ChunkPositionFromBlockCoords(world, Vector3Int.RoundToInt(player.transform.position));
         currentChunkCenter.x = currentPlayerChunkPosition.x + world.chunkSize / 2;
+        currentChunkCenter.y = currentPlayerChunkPosition.y + world.chunkSize / 2;
         currentChunkCenter.z = currentPlayerChunkPosition.z + world.chunkSize / 2;
     }
 }

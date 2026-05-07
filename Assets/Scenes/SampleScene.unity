@@ -354,7 +354,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::UndergroundLayerHandler
   next: {fileID: 0}
-  undergroundBlockType: 3
+  undergroundBlockType: 4
+  surfaceDepth: 10
   oreGenerator: {fileID: 132826432}
 --- !u!4 &58820539
 Transform:
@@ -480,6 +481,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
+  - {fileID: 2126388467}
   - {fileID: 2080835213}
   - {fileID: 653042246}
   - {fileID: 1016284378}
@@ -528,10 +530,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3388c72d276510f4fa18d2c3fc845f65, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  biomeMaxHeight: 30
   biomeNoiseSettings: {fileID: 11400000, guid: 9e0fdc2e0c41c134dabeeae82fc56d14, type: 2}
   domainWarping: {fileID: 73429664}
   useDomainWarping: 1
-  startLayerHandler: {fileID: 2080835214}
+  startLayerHandler: {fileID: 2126388468}
   treeGenerator: {fileID: 73429663}
   additionalLayerHandlers:
   - {fileID: 939374983}
@@ -565,7 +568,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceLayerHandler
   next: {fileID: 2122217406}
-  surfaceBlockType: 11
+  surfaceBlockType: 12
 --- !u!4 &74946058
 Transform:
   m_ObjectHideFlags: 0
@@ -632,6 +635,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3388c72d276510f4fa18d2c3fc845f65, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  biomeMaxHeight: 40
   biomeNoiseSettings: {fileID: 11400000, guid: dda1971edd73ad64cbfb2b7144296afe, type: 2}
   domainWarping: {fileID: 90747081}
   useDomainWarping: 1
@@ -1935,7 +1939,7 @@ MonoBehaviour:
   playerPrefab: {fileID: 6749948976806888920, guid: 42595c80ebca39c4c9d24b574891ab8a, type: 3}
   currentPlayerChunkPosition: {x: 0, y: 0, z: 0}
   world: {fileID: 1895579642}
-  detectionTime: 1
+  detectionTime: 2
   virtualCamera: {fileID: 1586126528}
 --- !u!4 &566313662
 Transform:
@@ -1946,7 +1950,7 @@ Transform:
   m_GameObject: {fileID: 566313660}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 113.47691, y: 0, z: 101.66161}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -2065,6 +2069,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::StoneLayerHandler
   next: {fileID: 0}
   stoneThreshHold: 0.8
+  stoneDepth: 10
   stoneNoiseSettings: {fileID: 11400000, guid: 1379e8614d470104dbd92c608c89fac3, type: 2}
   domainWarping: {fileID: 90747081}
 --- !u!4 &629038058
@@ -2346,7 +2351,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::WaterLayerHandler
   next: {fileID: 1814203706}
-  waterLevel: 3
+  waterLevel: 2
 --- !u!1 &765302486
 GameObject:
   m_ObjectHideFlags: 0
@@ -2425,6 +2430,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::UndergroundLayerHandler
   next: {fileID: 0}
   undergroundBlockType: 9
+  surfaceDepth: 10
   oreGenerator: {fileID: 132826432}
 --- !u!1 &802938294
 GameObject:
@@ -2790,6 +2796,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::UndergroundLayerHandler
   next: {fileID: 0}
   undergroundBlockType: 8
+  surfaceDepth: 10
   oreGenerator: {fileID: 132826432}
 --- !u!1 &1050880779
 GameObject:
@@ -3110,7 +3117,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::WaterLayerHandler
   next: {fileID: 1476673689}
-  waterLevel: 3
+  waterLevel: 2
 --- !u!4 &1211401264
 Transform:
   m_ObjectHideFlags: 0
@@ -3354,6 +3361,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3388c72d276510f4fa18d2c3fc845f65, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  biomeMaxHeight: 40
   biomeNoiseSettings: {fileID: 11400000, guid: 04fd01a182080c94882fc71287cbea71, type: 2}
   domainWarping: {fileID: 1256811959}
   useDomainWarping: 1
@@ -3550,20 +3558,29 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   biomeCenters: []
-  biomeNoiseSettings: {fileID: 11400000, guid: abed7e77d59348c4f8f60d3fa163f3fa, type: 2}
+  biomeTemperatureNoise: {fileID: 11400000, guid: abed7e77d59348c4f8f60d3fa163f3fa, type: 2}
+  biomeHumidityNoise: {fileID: 11400000, guid: 656f343aad53cd44e848c93072c1807a, type: 2}
   biomeDomainWarping: {fileID: 1375520300}
   biomeGeneratorsData:
-  - templateStartThreshold: 0
-    templateEndThreshold: 0.3
+  - temperatureStartThreshold: 0.4
+    temperatureEndThreshold: 0.7
+    humidityStartThreshold: 0.4
+    humidityEndThreshold: 0.7
     biomeGenerator: {fileID: 90747080}
-  - templateStartThreshold: 0.3
-    templateEndThreshold: 0.5
+  - temperatureStartThreshold: 0.7
+    temperatureEndThreshold: 1
+    humidityStartThreshold: 0.7
+    humidityEndThreshold: 1
     biomeGenerator: {fileID: 1256811960}
-  - templateStartThreshold: 0.5
-    templateEndThreshold: 0.6
+  - temperatureStartThreshold: 0.7
+    temperatureEndThreshold: 1
+    humidityStartThreshold: 0
+    humidityEndThreshold: 0.4
     biomeGenerator: {fileID: 73429665}
-  - templateStartThreshold: 0.6
-    templateEndThreshold: 1
+  - temperatureStartThreshold: 0
+    temperatureEndThreshold: 0.4
+    humidityStartThreshold: 0
+    humidityEndThreshold: 0.4
     biomeGenerator: {fileID: 1659599058}
 --- !u!4 &1375520299
 Transform:
@@ -4158,10 +4175,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3388c72d276510f4fa18d2c3fc845f65, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  biomeMaxHeight: 40
   biomeNoiseSettings: {fileID: 11400000, guid: e7c00963c0562da4b91a97b7c1065cb8, type: 2}
   domainWarping: {fileID: 1659599061}
   useDomainWarping: 1
-  startLayerHandler: {fileID: 154782373}
+  startLayerHandler: {fileID: 2078182127}
   treeGenerator: {fileID: 1659599059}
   additionalLayerHandlers: []
 --- !u!114 &1659599059
@@ -4191,6 +4209,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
+  - {fileID: 2078182128}
   - {fileID: 154782374}
   - {fileID: 74946058}
   - {fileID: 2122217407}
@@ -4850,12 +4869,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   mapSizeInChunks: 20
   chunkSize: 16
-  chunkHeight: 100
-  chunkRenderDistance: 5
+  chunkRenderDistanceHorizon: 8
+  chunkRenderDistanceVertical: 2
   worldName: New World
   worldRenderer: {fileID: 1489487414}
   terrainGenerator: {fileID: 1375520298}
-  mapSeedOffset: {x: 200, y: 600}
+  mapSeedOffset: {x: 0, y: 0}
   OnWorldCreated:
     m_PersistentCalls:
       m_Calls:
@@ -5218,6 +5237,52 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1990252182}
   m_CullTransparentMesh: 1
+--- !u!1 &2078182126
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2078182128}
+  - component: {fileID: 2078182127}
+  m_Layer: 0
+  m_Name: WaterLayer
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &2078182127
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2078182126}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d6df688918ce775479c3683ef021364b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::WaterLayerHandler
+  next: {fileID: 154782373}
+  waterLevel: 2
+--- !u!4 &2078182128
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2078182126}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1659599060}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &2080835212
 GameObject:
   m_ObjectHideFlags: 0
@@ -5494,7 +5559,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::UndergroundLayerHandler
   next: {fileID: 0}
-  undergroundBlockType: 12
+  undergroundBlockType: 11
+  surfaceDepth: 10
   oreGenerator: {fileID: 132826432}
 --- !u!4 &2122217407
 Transform:
@@ -5511,6 +5577,52 @@ Transform:
   m_Children: []
   m_Father: {fileID: 1659599060}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &2126388466
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2126388467}
+  - component: {fileID: 2126388468}
+  m_Layer: 0
+  m_Name: WaterLayer
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2126388467
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2126388466}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 73429662}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &2126388468
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2126388466}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d6df688918ce775479c3683ef021364b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::WaterLayerHandler
+  next: {fileID: 2080835214}
+  waterLevel: 2
 --- !u!222 &4743829311219496727
 CanvasRenderer:
   m_ObjectHideFlags: 0
