@@ -49,6 +49,7 @@ public class ChunkRenderer : MonoBehaviour
         mesh.SetTriangles(meshData.waterMesh.triangles.Select(val => val + meshData.vertices.Count).ToArray(), 1);
 
         mesh.uv = meshData.uvs.Concat(meshData.waterMesh.uvs).ToArray();
+        mesh.colors = meshData.colors.Concat(meshData.waterMesh.colors).ToArray();
         mesh.RecalculateNormals();
 
         meshCollider.sharedMesh = null;

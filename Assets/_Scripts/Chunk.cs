@@ -54,9 +54,25 @@ public static class Chunk
         return chunkData.worldReference.GetBlockFromChunkCoordinates(chunkData, chunkData.worldPosition.x + x, chunkData.worldPosition.y + y, chunkData.worldPosition.z + z);
     }
 
+    public static byte GetLightFromChunkCoordinates(ChunkData chunkData, int x, int y, int z)
+    {
+        if (InRange(chunkData, x) && InRange(chunkData, y) && InRange(chunkData, z))
+        {
+            int index = GetIndexFromPosition(chunkData, x, y, z);
+            return chunkData.lightMap[index];
+        }
+
+        return chunkData.worldReference.GetLightFromChunkCoordinates(chunkData, chunkData.worldPosition.x + x, chunkData.worldPosition.y + y, chunkData.worldPosition.z + z);
+    }
+
     public static BlockType GetBlockFromChunkCoordinates(ChunkData chunkData, Vector3Int chunkCoordinates)
     {
         return GetBlockFromChunkCoordinates(chunkData, chunkCoordinates.x, chunkCoordinates.y, chunkCoordinates.z);
+    }
+
+    public static byte GetLightFromChunkCoordinates(ChunkData chunkData, Vector3Int chunkCoordinates)
+    {
+        return GetLightFromChunkCoordinates(chunkData, chunkCoordinates.x, chunkCoordinates.y, chunkCoordinates.z);
     }
 
     public static void SetBlock(ChunkData chunkData, Vector3Int localPosition, BlockType block)
@@ -69,6 +85,19 @@ public static class Chunk
         else
         {
             WorldDataHelper.SetBlock(chunkData.worldReference, localPosition + chunkData.worldPosition, block);
+        }
+    }
+
+    public static void SetLight(ChunkData chunkData, Vector3Int localPosition, byte lightLevel)
+    {
+        if (InRange(chunkData, localPosition.x) && InRange(chunkData, localPosition.z) && InRange(chunkData, localPosition.y))
+        {
+            int index = GetIndexFromPosition(chunkData, localPosition.x, localPosition.y, localPosition.z);
+            chunkData.lightMap[index] = lightLevel;
+        }
+        else
+        {
+            WorldDataHelper.SetLight(chunkData.worldReference, localPosition + chunkData.worldPosition, lightLevel);
         }
     }
 

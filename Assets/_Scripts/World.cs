@@ -10,19 +10,28 @@ using UnityEngine.Events;
 
 public class World : MonoBehaviour
 {
-    public int mapSizeInChunks = 6;
+    [Header("World Settings")]
     public int chunkSize = 16;
-    public int chunkRenderDistanceHorizon = 8;
+    public int worldHorizontalChunkSize = 90;
+    public int worldVerticalChunkSize = 24;
+    public int surfaceChunkSize = 8;
+    public int underworldChunkSize = 4;
+    
+    public int chunkRenderDistanceHorizontal = 8;
     public int chunkRenderDistanceVertical = 1;
+    public int biomeChunkSize = 8;
+
+    public string worldName = "New World";
+    public Vector2Int mapSeedOffset;
+
     public static int projectileLimit = 100;
     public static int mobLimit = 16;
 
-    public string worldName = "New World";
+    [Header("References")]
 
     public WorldRenderer worldRenderer;
 
     public TerrainGenerator terrainGenerator;
-    public Vector2Int mapSeedOffset;
 
     private CancellationTokenSource tasktokenSource = new CancellationTokenSource();
 
@@ -60,7 +69,7 @@ public class World : MonoBehaviour
 
     private async Task GenerateWorld(Vector3Int position)
     {
-        terrainGenerator.GenerateBiomePoints(position, chunkRenderDistanceHorizon, chunkSize, mapSeedOffset);
+        terrainGenerator.GenerateBiomePoints(position, biomeChunkSize, chunkSize, mapSeedOffset);
 
         WorldGenerationData worldGenerationData = await Task.Run(() => GetPositionsThatPlayerSees(position), tasktokenSource.Token);
 
@@ -91,28 +100,31 @@ public class World : MonoBehaviour
             worldData.chunkDataDictionary.Add(calculatedData.Key, calculatedData.Value);
         }
 
-        foreach(var chunkData in worldData.chunkDataDictionary.Values)
+        foreach(var chunkData in dataDictionary.Values)
         {
             AddTreeLeaves(chunkData);
         }
 
         ConcurrentDictionary<Vector3Int, MeshData> meshDataDictionary = new ConcurrentDictionary<Vector3Int, MeshData>();
 
+        HashSet<Vector3Int> createSet = worldGenerationData.chunkPositionsToCreate.ToHashSet();
+
         List<ChunkData> dataToRender = worldData.chunkDataDictionary
-            .Where(keyvaluepair => worldGenerationData.chunkPositionsToCreate.Contains(keyvaluepair.Key))
-            .Select(keyvaluepair => keyvaluepair.Value)
+            .Where(kvp => createSet.Contains(kvp.Key))
+            .Select(kvp => kvp.Value)
             .ToList();
 
-        try
-        {
-            meshDataDictionary = await CreateMeshDataAsync(dataToRender);
-        }
-        catch (Exception)
-        {
-            Debug.Log("Task cancelled");
-            return;
-        }
-        StartCoroutine(ChunkCreationCoroutine(meshDataDictionary));
+        //try
+        //{
+        //    meshDataDictionary = await CreateMeshDataAsync(dataToRender);
+        //}
+        //catch (Exception)
+        //{
+        //    Debug.Log("Task cancelled");
+        //    return;
+        //}
+        //StartCoroutine(ChunkCreationCoroutine(meshDataDictionary));
+        StartCoroutine(CreateChunksIncrementally(dataToRender, position));
     }
 
     private void AddTreeLeaves(ChunkData chunkData)
@@ -182,6 +194,49 @@ public class World : MonoBehaviour
         }
     }
 
+    IEnumerator CreateChunksIncrementally(List<ChunkData> dataToRender, Vector3Int playerPosition)
+    {
+        // Sort nearest chunks first
+        dataToRender = dataToRender
+            .OrderBy(chunk => (chunk.worldPosition - playerPosition).sqrMagnitude)
+            .ToList();
+
+        foreach (ChunkData data in dataToRender)
+        {
+            if (tasktokenSource.Token.IsCancellationRequested)
+            {
+                yield break;
+            }
+
+            Task<MeshData> meshTask = Task.Run(() =>
+            {
+                return Chunk.GetChunkMeshData(data);
+            });
+
+            while (!meshTask.IsCompleted)
+            {
+                yield return null;
+            }
+
+            if (meshTask.IsCanceled || meshTask.IsFaulted)
+            {
+                continue;
+            }
+
+            MeshData meshData = meshTask.Result;
+
+            CreateChunk(worldData, data.worldPosition, meshData);
+
+            yield return null;
+        }
+
+        if (IsWorldCreated == false)
+        {
+            IsWorldCreated = true;
+            OnWorldCreated?.Invoke();
+        }
+    }
+
     private void CreateChunk(WorldData worldData, Vector3Int position, MeshData meshData)
     {
         ChunkRenderer chunkRenderer = worldRenderer.RenderChunk(worldData, position, meshData);
@@ -198,11 +253,14 @@ public class World : MonoBehaviour
         List<Vector3Int> allChunkPositionsNeeded = WorldDataHelper.GetChunkPositionsAroundPlayer(this, playerPosition);
         List<Vector3Int> allChunkDataPositionsNeeded = WorldDataHelper.GetDataPositionsAroundPlayer(this, playerPosition);
 
+        HashSet<Vector3Int> chunkPositionsNeededSet = new HashSet<Vector3Int> (allChunkPositionsNeeded);
+        HashSet<Vector3Int> chunkDataPositionsNeededSet = new HashSet<Vector3Int>(allChunkDataPositionsNeeded);
+
         List<Vector3Int> chunkPositionsToCreate = WorldDataHelper.SelectPositionsToCreate(worldData, allChunkPositionsNeeded, playerPosition);
         List<Vector3Int> chunkDataPositionsToCreate = WorldDataHelper.SelectDataPositionsToCreate(worldData, allChunkDataPositionsNeeded, playerPosition);
 
-        List<Vector3Int> chunkPositionsToRemove = WorldDataHelper.GetUnneededChunks(worldData, allChunkPositionsNeeded);
-        List<Vector3Int> chunkDataPositionsToRemove = WorldDataHelper.GetUnneededData(worldData, allChunkDataPositionsNeeded);
+        List<Vector3Int> chunkPositionsToRemove = WorldDataHelper.GetUnneededChunks(worldData, chunkPositionsNeededSet);
+        List<Vector3Int> chunkDataPositionsToRemove = WorldDataHelper.GetUnneededData(worldData, chunkDataPositionsNeededSet);
 
         WorldGenerationData data = new WorldGenerationData
         {
@@ -226,6 +284,20 @@ public class World : MonoBehaviour
 
         Vector3Int blockInChunkCoordinates = Chunk.GetBlockInChunkCoordinates(containerChunk, new Vector3Int(x, y, z));
         return Chunk.GetBlockFromChunkCoordinates(containerChunk, blockInChunkCoordinates);
+    }
+
+    internal byte GetLightFromChunkCoordinates(ChunkData chunkData, int x, int y, int z)
+    {
+        Vector3Int pos = Chunk.ChunkPositionFromBlockCoords(this, x, y, z);
+        ChunkData containerChunk = null;
+
+        worldData.chunkDataDictionary.TryGetValue(pos, out containerChunk);
+
+        if (containerChunk == null)
+            return 0;
+
+        Vector3Int blockInChunkCoordinates = Chunk.GetBlockInChunkCoordinates(containerChunk, new Vector3Int(x, y, z));
+        return Chunk.GetLightFromChunkCoordinates(containerChunk, blockInChunkCoordinates);
     }
 
     public async void LoadAdditionalChunksRequest(GameObject player)
@@ -397,6 +469,16 @@ public class World : MonoBehaviour
         return (float)pos;
     }
 
+    public int MaxChunkHeightPosition()
+    {
+        return (surfaceChunkSize - 1) * chunkSize;
+    }
+
+    public int MinChunkHeightPosition()
+    {
+        return -(worldHorizontalChunkSize - surfaceChunkSize) * chunkSize;
+    }
+
     public void OnDisable()
     {
         tasktokenSource.Cancel();
@@ -466,6 +548,7 @@ public struct WorldGenerationData
 {
     public List<Vector3Int> chunkPositionsToCreate;
     public List<Vector3Int> chunkDataPositionsToCreate;
+
     public List<Vector3Int> chunkPositionsToRemove;
     public List<Vector3Int> chunkDataPositionsToRemove;
 }

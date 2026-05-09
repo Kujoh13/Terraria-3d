@@ -12,13 +12,7 @@ public abstract class Mob : MonoBehaviour
     public static Transform player;
     [SerializeField] private Transform model;
 
-    protected virtual void Awake()
-    {
-        rb = GetComponent<Rigidbody>();
-        health = GetComponent<Health>();
-    }
-
-    private void Start()
+    protected virtual void Start()
     {
         if (player == null)
             player = Character.Instance.transform;

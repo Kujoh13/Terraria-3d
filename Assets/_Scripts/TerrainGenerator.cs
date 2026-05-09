@@ -143,11 +143,11 @@ public class TerrainGenerator: MonoBehaviour
         public float Distance;
     }
 
-    public void GenerateBiomePoints(Vector3 playerPosition, int chunkRenderDistance, int chunkSize, Vector2Int mapSeedOffset)
+    public void GenerateBiomePoints(Vector3 playerPosition, int biomeChunkSize, int chunkSize, Vector2Int mapSeedOffset)
     {
         biomeCenters = new List<Vector3Int>();
         //biomeCenters = BiomeCenterFinder.CalculateBiomeCenters(playerPosition, chunkRenderDistance, chunkSize);
-        biomeCenters = BiomeCenterFinder.CalculateBiomeCenters(playerPosition, 1, chunkSize);
+        biomeCenters = BiomeCenterFinder.CalculateBiomeCenters(playerPosition, biomeChunkSize, chunkSize);
         for (int i = 0; i < biomeCenters.Count; i++)
         {
             Vector2Int domainWarpingOffset = biomeDomainWarping.GenerateDomainOffsetInt(biomeCenters[i].x, biomeCenters[i].z);
@@ -156,10 +156,10 @@ public class TerrainGenerator: MonoBehaviour
 
         biomeTemperature = CalculateBiomeTemperature(biomeCenters, mapSeedOffset);   
         biomeHumidity = CalculateBiomeHumidity(biomeCenters, mapSeedOffset);
-        for (int i = 0; i < biomeHumidity.Count; i++)
-        {
-            Debug.Log($"Center: {biomeCenters[i]} temperature: {biomeTemperature[i]} humidity: {biomeHumidity[i]}");
-        }
+        //for (int i = 0; i < biomeHumidity.Count; i++)
+        //{
+        //    Debug.Log($"Center: {biomeCenters[i]} temperature: {biomeTemperature[i]} humidity: {biomeHumidity[i]}");
+        //}
     }
 
     private List<float> CalculateBiomeTemperature(List<Vector3Int> biomeCenters, Vector2Int mapSeedOffset)

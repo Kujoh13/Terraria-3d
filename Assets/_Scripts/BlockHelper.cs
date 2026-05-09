@@ -1,5 +1,3 @@
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
 public static class BlockHelper
@@ -47,6 +45,10 @@ public static class BlockHelper
         GetFaceVertices(direction, x, y, z, meshData, blockType);
         meshData.AddQuadTriangles(BlockDataManager.blockTextureDataDictionary[blockType].generatesCollider);
         meshData.uvs.AddRange(FaceUVs(direction, blockType));
+
+        float light = GetFaceLight(direction);
+
+        meshData.AddQuadColors(new Color(light, light, light));
 
         return meshData;
     }
@@ -117,6 +119,29 @@ public static class BlockHelper
             BlockDataManager.tileSizeY * tilePos.y + BlockDataManager.textureOffset);
 
         return UVs;
+    }
+
+    private static float GetFaceLight(Direction direction)
+    {
+        switch (direction)
+        {
+            case Direction.up:
+                return 1f;
+
+            case Direction.down:
+                return 0.55f;
+
+            case Direction.left:
+            case Direction.right:
+                return 0.8f;
+
+            case Direction.forward:
+            case Direction.back:
+                return 0.7f;
+
+            default:
+                return 1f;
+        }
     }
 
     public static Vector2Int TexturePosition(Direction direction, BlockType blockType)

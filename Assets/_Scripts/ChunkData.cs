@@ -3,6 +3,7 @@ using UnityEngine;
 public class ChunkData
 {
     public BlockType[] blocks;
+    public byte[] lightMap;
     public int chunkSize = 16;
     public World worldReference;
     public Vector3Int worldPosition;

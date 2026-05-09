@@ -14,17 +14,17 @@ OcclusionCullingSettings:
 RenderSettings:
   m_ObjectHideFlags: 0
   serializedVersion: 10
-  m_Fog: 0
+  m_Fog: 1
   m_FogColor: {r: 0.5, g: 0.5, b: 0.5, a: 1}
-  m_FogMode: 3
+  m_FogMode: 1
   m_FogDensity: 0.01
-  m_LinearFogStart: 0
-  m_LinearFogEnd: 300
-  m_AmbientSkyColor: {r: 0.212, g: 0.227, b: 0.259, a: 1}
+  m_LinearFogStart: 60
+  m_LinearFogEnd: 100
+  m_AmbientSkyColor: {r: 0.09803922, g: 0.09803922, b: 0.09803922, a: 1}
   m_AmbientEquatorColor: {r: 0.114, g: 0.125, b: 0.133, a: 1}
   m_AmbientGroundColor: {r: 0.047, g: 0.043, b: 0.035, a: 1}
   m_AmbientIntensity: 1
-  m_AmbientMode: 0
+  m_AmbientMode: 3
   m_SubtractiveShadowColor: {r: 0.42, g: 0.478, b: 0.627, a: 1}
   m_SkyboxMaterial: {fileID: 10304, guid: 0000000000000000f000000000000000, type: 0}
   m_HaloStrength: 0.5
@@ -355,6 +355,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::UndergroundLayerHandler
   next: {fileID: 0}
   undergroundBlockType: 4
+  underSurfaceBlockType: 3
   surfaceDepth: 10
   oreGenerator: {fileID: 132826432}
 --- !u!4 &58820539
@@ -1565,7 +1566,7 @@ Light:
   serializedVersion: 12
   m_Type: 1
   m_Color: {r: 1, g: 1, b: 1, a: 1}
-  m_Intensity: 2
+  m_Intensity: 0.6
   m_Range: 10
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -1939,7 +1940,7 @@ MonoBehaviour:
   playerPrefab: {fileID: 6749948976806888920, guid: 42595c80ebca39c4c9d24b574891ab8a, type: 3}
   currentPlayerChunkPosition: {x: 0, y: 0, z: 0}
   world: {fileID: 1895579642}
-  detectionTime: 2
+  detectionTime: 1
   virtualCamera: {fileID: 1586126528}
 --- !u!4 &566313662
 Transform:
@@ -2430,6 +2431,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::UndergroundLayerHandler
   next: {fileID: 0}
   undergroundBlockType: 9
+  underSurfaceBlockType: 9
   surfaceDepth: 10
   oreGenerator: {fileID: 132826432}
 --- !u!1 &802938294
@@ -2796,6 +2798,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::UndergroundLayerHandler
   next: {fileID: 0}
   undergroundBlockType: 8
+  underSurfaceBlockType: 8
   surfaceDepth: 10
   oreGenerator: {fileID: 132826432}
 --- !u!1 &1050880779
@@ -3564,23 +3567,23 @@ MonoBehaviour:
   biomeGeneratorsData:
   - temperatureStartThreshold: 0.4
     temperatureEndThreshold: 0.7
-    humidityStartThreshold: 0.4
-    humidityEndThreshold: 0.7
+    humidityStartThreshold: 0
+    humidityEndThreshold: 0.5
     biomeGenerator: {fileID: 90747080}
-  - temperatureStartThreshold: 0.7
-    temperatureEndThreshold: 1
-    humidityStartThreshold: 0.7
+  - temperatureStartThreshold: 0.4
+    temperatureEndThreshold: 0.7
+    humidityStartThreshold: 0.5
     humidityEndThreshold: 1
     biomeGenerator: {fileID: 1256811960}
   - temperatureStartThreshold: 0.7
     temperatureEndThreshold: 1
     humidityStartThreshold: 0
-    humidityEndThreshold: 0.4
+    humidityEndThreshold: 1
     biomeGenerator: {fileID: 73429665}
   - temperatureStartThreshold: 0
     temperatureEndThreshold: 0.4
     humidityStartThreshold: 0
-    humidityEndThreshold: 0.4
+    humidityEndThreshold: 1
     biomeGenerator: {fileID: 1659599058}
 --- !u!4 &1375520299
 Transform:
@@ -4867,14 +4870,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 275da88bbc51c9c40a1d8cbe3b28524a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  mapSizeInChunks: 20
   chunkSize: 16
-  chunkRenderDistanceHorizon: 8
-  chunkRenderDistanceVertical: 2
+  worldHorizontalChunkSize: 90
+  worldVerticalChunkSize: 24
+  surfaceChunkSize: 8
+  underworldChunkSize: 4
+  chunkRenderDistanceHorizontal: 8
+  chunkRenderDistanceVertical: 1
+  biomeChunkSize: 8
   worldName: New World
+  mapSeedOffset: {x: 0, y: 0}
   worldRenderer: {fileID: 1489487414}
   terrainGenerator: {fileID: 1375520298}
-  mapSeedOffset: {x: 0, y: 0}
   OnWorldCreated:
     m_PersistentCalls:
       m_Calls:
@@ -4905,7 +4912,7 @@ MonoBehaviour:
           m_StringArgument: 
           m_BoolArgument: 0
         m_CallState: 2
-  mobPrefab: {fileID: 8212565545451974203, guid: c5b592e33f639d34ebc2a98ce0ac3ff5, type: 3}
+  mobPrefab: {fileID: 8212565545451974203, guid: 0e3081ec7b067fb4e876e645d0949d5a, type: 3}
 --- !u!4 &1895579643
 Transform:
   m_ObjectHideFlags: 0
@@ -5560,6 +5567,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::UndergroundLayerHandler
   next: {fileID: 0}
   undergroundBlockType: 11
+  underSurfaceBlockType: 12
   surfaceDepth: 10
   oreGenerator: {fileID: 132826432}
 --- !u!4 &2122217407
