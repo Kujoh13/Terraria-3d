@@ -531,7 +531,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3388c72d276510f4fa18d2c3fc845f65, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  biomeMaxHeight: 30
+  biomeMaxHeight: 40
   biomeNoiseSettings: {fileID: 11400000, guid: 9e0fdc2e0c41c134dabeeae82fc56d14, type: 2}
   domainWarping: {fileID: 73429664}
   useDomainWarping: 1
@@ -636,7 +636,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3388c72d276510f4fa18d2c3fc845f65, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  biomeMaxHeight: 40
+  biomeMaxHeight: 50
   biomeNoiseSettings: {fileID: 11400000, guid: dda1971edd73ad64cbfb2b7144296afe, type: 2}
   domainWarping: {fileID: 90747081}
   useDomainWarping: 1
@@ -1398,7 +1398,7 @@ MonoBehaviour:
       m_Calls:
       - m_Target: {fileID: 1895579642}
         m_TargetAssemblyTypeName: World, Assembly-CSharp
-        m_MethodName: GenerateWorld
+        m_MethodName: StartWorldGeneration
         m_Mode: 1
         m_Arguments:
           m_ObjectArgument: {fileID: 0}
@@ -1939,6 +1939,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::GameManager
   playerPrefab: {fileID: 6749948976806888920, guid: 42595c80ebca39c4c9d24b574891ab8a, type: 3}
   currentPlayerChunkPosition: {x: 0, y: 0, z: 0}
+  currentChunkCenter: {x: 0, y: 0, z: 0}
   world: {fileID: 1895579642}
   detectionTime: 1
   virtualCamera: {fileID: 1586126528}
@@ -3364,7 +3365,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3388c72d276510f4fa18d2c3fc845f65, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  biomeMaxHeight: 40
+  biomeMaxHeight: 50
   biomeNoiseSettings: {fileID: 11400000, guid: 04fd01a182080c94882fc71287cbea71, type: 2}
   domainWarping: {fileID: 1256811959}
   useDomainWarping: 1
@@ -3560,7 +3561,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a1ac712927ec02747893b22bf06aae45, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  biomeCenters: []
   biomeTemperatureNoise: {fileID: 11400000, guid: abed7e77d59348c4f8f60d3fa163f3fa, type: 2}
   biomeHumidityNoise: {fileID: 11400000, guid: 656f343aad53cd44e848c93072c1807a, type: 2}
   biomeDomainWarping: {fileID: 1375520300}
@@ -4871,13 +4871,14 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   chunkSize: 16
-  worldHorizontalChunkSize: 90
+  worldHorizontalChunkSize: 80
   worldVerticalChunkSize: 24
   surfaceChunkSize: 8
   underworldChunkSize: 4
-  chunkRenderDistanceHorizontal: 8
+  chunksPerFrame: 8
+  chunkRenderDistanceHorizontal: 6
   chunkRenderDistanceVertical: 1
-  biomeChunkSize: 8
+  biomeChunkSize: 5
   worldName: New World
   mapSeedOffset: {x: 0, y: 0}
   worldRenderer: {fileID: 1489487414}
@@ -4888,21 +4889,6 @@ MonoBehaviour:
       - m_Target: {fileID: 566313661}
         m_TargetAssemblyTypeName: GameManager, Assembly-CSharp
         m_MethodName: SpawnPlayer
-        m_Mode: 1
-        m_Arguments:
-          m_ObjectArgument: {fileID: 0}
-          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
-          m_IntArgument: 0
-          m_FloatArgument: 0
-          m_StringArgument: 
-          m_BoolArgument: 0
-        m_CallState: 2
-  OnNewChunksGenerated:
-    m_PersistentCalls:
-      m_Calls:
-      - m_Target: {fileID: 566313661}
-        m_TargetAssemblyTypeName: GameManager, Assembly-CSharp
-        m_MethodName: StartCheckingTheMap
         m_Mode: 1
         m_Arguments:
           m_ObjectArgument: {fileID: 0}

@@ -23,7 +23,7 @@ public static class BlockHelper
             var neighbourBlockCoordinates = new Vector3Int(x, y, z) + direction.GetVector();
             var neighbourBlockType = Chunk.GetBlockFromChunkCoordinates(chunk, neighbourBlockCoordinates);
 
-            if (neighbourBlockType != BlockType.Nothing && BlockDataManager.blockTextureDataDictionary[neighbourBlockType].isSolid == false)
+            if (ShouldRenderFace(neighbourBlockType))
             {
                 if (blockType == BlockType.Water)
                 {
@@ -38,6 +38,16 @@ public static class BlockHelper
         }
 
         return meshData;
+    }
+
+    private static bool ShouldRenderFace(BlockType neighbor)
+    {
+        // Missing chunk
+        if (neighbor == BlockType.Nothing)
+            return false;
+
+        // Transparent block
+        return !BlockDataManager.blockTextureDataDictionary[neighbor].isSolid;
     }
 
     public static MeshData GetFaceDataIn(Direction direction, ChunkData chunk, int x, int y, int z, MeshData meshData, BlockType blockType)

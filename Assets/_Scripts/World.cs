@@ -2,9 +2,9 @@ using System;
 using System.Collections;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
-using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Unity.VisualScripting.Antlr3.Runtime;
 using UnityEngine;
 using UnityEngine.Events;
 
@@ -12,10 +12,11 @@ public class World : MonoBehaviour
 {
     [Header("World Settings")]
     public int chunkSize = 16;
-    public int worldHorizontalChunkSize = 90;
+    public int worldHorizontalChunkSize = 80;
     public int worldVerticalChunkSize = 24;
     public int surfaceChunkSize = 8;
     public int underworldChunkSize = 4;
+    public int chunksPerFrame = 8;
     
     public int chunkRenderDistanceHorizontal = 8;
     public int chunkRenderDistanceVertical = 1;
@@ -33,9 +34,9 @@ public class World : MonoBehaviour
 
     public TerrainGenerator terrainGenerator;
 
-    private CancellationTokenSource tasktokenSource = new CancellationTokenSource();
+    public UnityEvent OnWorldCreated;
 
-    public UnityEvent OnWorldCreated, OnNewChunksGenerated;
+    private CancellationTokenSource taskTokenSource;
 
     public WorldData worldData {  get; private set; }
     public bool IsWorldCreated { get; private set; }
@@ -46,32 +47,49 @@ public class World : MonoBehaviour
     public static List<Transform> mobs = new List<Transform>();
 
     public GameObject mobPrefab;
+    private bool hasSpawnedPlayer = false;
 
     private void Awake()
     {
         worldData = new WorldData
         {
-            chunkSize = this.chunkSize,
             chunkDataDictionary = new Dictionary<Vector3Int, ChunkData>(),
             chunkDictionary = new Dictionary<Vector3Int, ChunkRenderer>(),
+
+            queuedChunkData = new HashSet<Vector3Int>(),
+            queuedMeshes = new HashSet<Vector3Int>(),
+            currentRenderChunks = new HashSet<Vector3Int>(),
+
+            chunkDataQueue = new ConcurrentQueue<Vector3Int>(),
+            generatedChunkDataQueue = new ConcurrentQueue<ChunkData>(),
+            meshQueue = new ConcurrentQueue<ChunkData>(),
+            createQueue = new ConcurrentQueue<(ChunkData, MeshData)>()
         };
     }
 
     private void Start()
     {
+        taskTokenSource = new CancellationTokenSource();
         WorldDataSaveSystem.Initialize();
     }
 
-    public async void GenerateWorld()
+    private void Update()
     {
-        await GenerateWorld(Vector3Int.zero);
+        ProcessGeneratedChunkData();
     }
 
-    private async Task GenerateWorld(Vector3Int position)
+    public void StartWorldGeneration()
     {
-        terrainGenerator.GenerateBiomePoints(position, biomeChunkSize, chunkSize, mapSeedOffset);
+        hasSpawnedPlayer = false;
+        StartChunkDataWorker();
+        StartMeshWorker();
+        StartCoroutine(ChunkCreationCoroutine());
+        GenerateWorldAtPosition(Vector3Int.zero);
+    }
 
-        WorldGenerationData worldGenerationData = await Task.Run(() => GetPositionsThatPlayerSees(position), tasktokenSource.Token);
+    public void GenerateWorldAtPosition(Vector3Int position)
+    {
+        WorldGenerationData worldGenerationData = GetPositionsThatPlayerSees(position);
 
         foreach (Vector3Int pos in worldGenerationData.chunkPositionsToRemove)
         {
@@ -83,48 +101,25 @@ public class World : MonoBehaviour
             WorldDataHelper.RemoveChunkData(this, pos);
         }
 
-        ConcurrentDictionary<Vector3Int, ChunkData> dataDictionary = null;
-        try
+        worldData.currentRenderChunks.Clear();
+
+        foreach (var pos in worldGenerationData.chunkPositionsToCreate)
         {
-            dataDictionary = await CalculateWorldChunkData(worldGenerationData.chunkDataPositionsToCreate);
-        }
-        catch (Exception e)
-        {
-            Debug.Log("Task cancelled");
-            Debug.Log(e);
-            return;
-        }
-        
-        foreach (var calculatedData in dataDictionary)
-        {
-            worldData.chunkDataDictionary.Add(calculatedData.Key, calculatedData.Value);
+            worldData.currentRenderChunks.Add(pos);
         }
 
-        foreach(var chunkData in dataDictionary.Values)
+        // Queue NEW chunk data requests
+        foreach (Vector3Int pos in worldGenerationData.chunkDataPositionsToCreate)
         {
-            AddTreeLeaves(chunkData);
+            RequestChunkData(pos);
+            //Debug.Log($"Request chunk data {pos}");
         }
 
-        ConcurrentDictionary<Vector3Int, MeshData> meshDataDictionary = new ConcurrentDictionary<Vector3Int, MeshData>();
-
-        HashSet<Vector3Int> createSet = worldGenerationData.chunkPositionsToCreate.ToHashSet();
-
-        List<ChunkData> dataToRender = worldData.chunkDataDictionary
-            .Where(kvp => createSet.Contains(kvp.Key))
-            .Select(kvp => kvp.Value)
-            .ToList();
-
-        //try
-        //{
-        //    meshDataDictionary = await CreateMeshDataAsync(dataToRender);
-        //}
-        //catch (Exception)
-        //{
-        //    Debug.Log("Task cancelled");
-        //    return;
-        //}
-        //StartCoroutine(ChunkCreationCoroutine(meshDataDictionary));
-        StartCoroutine(CreateChunksIncrementally(dataToRender, position));
+        foreach (Vector3Int pos in worldGenerationData.chunkPositionsToCreate)
+        {
+            RequestChunkRender(pos);
+            //Debug.Log($"Request chunk renderer {pos}");
+        }
     }
 
     private void AddTreeLeaves(ChunkData chunkData)
@@ -137,113 +132,183 @@ public class World : MonoBehaviour
         }
     }
 
-    private Task<ConcurrentDictionary<Vector3Int, MeshData>> CreateMeshDataAsync(List<ChunkData> dataToRender)
+    private void RequestChunkData(Vector3Int pos)
     {
-        ConcurrentDictionary < Vector3Int, MeshData > dictionary = new ConcurrentDictionary<Vector3Int, MeshData> ();
+        if (worldData.chunkDataDictionary.ContainsKey(pos))
+            return;
 
-        return Task.Run(() =>
+        if (worldData.queuedChunkData.Contains(pos))
+            return;
+
+        worldData.queuedChunkData.Add(pos);
+
+        worldData.chunkDataQueue.Enqueue(pos);
+    }
+
+    private void RequestChunkRender(Vector3Int pos)
+    {
+        // Already rendered
+        if (worldData.chunkDictionary.ContainsKey(pos))
+            return;
+
+        // No chunk data yet
+        if (!worldData.chunkDataDictionary.TryGetValue(pos, out ChunkData data))
+            return;
+
+        // Already queued for mesh generation
+        if (worldData.queuedMeshes.Contains(pos))
+            return;
+
+        worldData.queuedMeshes.Add(pos);
+
+        worldData.meshQueue.Enqueue(data);
+    }
+
+    private async void StartChunkDataWorker()
+    {
+        CancellationToken token = taskTokenSource.Token;
+        while (!token.IsCancellationRequested)
         {
-            foreach (ChunkData data in dataToRender)
+            try
             {
-                if (tasktokenSource.Token.IsCancellationRequested)
+                if (worldData.chunkDataQueue.TryDequeue(out Vector3Int pos))
                 {
-                    tasktokenSource.Token.ThrowIfCancellationRequested();
+                    ChunkData data = await Task.Run(() =>
+                    {
+                        token.ThrowIfCancellationRequested();
+
+                        ChunkData chunkData = new ChunkData(chunkSize, this, pos);
+
+                        ChunkData generated = terrainGenerator.GenerateChunkData(chunkData, mapSeedOffset);
+
+                        return WorldDataSaveSystem.Load(worldName, generated);
+                    });
+
+                    if (worldData.currentRenderChunks.Contains(pos))
+                        worldData.meshQueue.Enqueue(data);
+
+                    worldData.generatedChunkDataQueue.Enqueue(data);
                 }
-                MeshData meshData = Chunk.GetChunkMeshData(data);
-                dictionary.TryAdd(data.worldPosition, meshData);
             }
-            return dictionary;
-        },
-        tasktokenSource.Token);
+            catch (OperationCanceledException)
+            {
+                break;
+            }
+            catch (Exception ex)
+            {
+                Debug.LogException(ex);
+            }
+
+            await Task.Yield();
+        }
     }
 
-    private Task<ConcurrentDictionary<Vector3Int, ChunkData>> CalculateWorldChunkData(List<Vector3Int> chunkDataPositionsToCreate)
+    private async void StartMeshWorker()
     {
-        ConcurrentDictionary<Vector3Int, ChunkData> dictionary = new ConcurrentDictionary<Vector3Int, ChunkData>();
-
-        return Task.Run(() =>
+        CancellationToken token = taskTokenSource.Token;
+        while (!token.IsCancellationRequested)
         {
-            foreach (Vector3Int pos in chunkDataPositionsToCreate)
+            try
             {
-                if (tasktokenSource.Token.IsCancellationRequested)
+                if (worldData.meshQueue.TryDequeue(out ChunkData data))
                 {
-                    tasktokenSource.Token.ThrowIfCancellationRequested();
+                    MeshData meshData = await Task.Run(() =>
+                    {
+                        token.ThrowIfCancellationRequested();
+                        return Chunk.GetChunkMeshData(data);
+                    });
+
+                    worldData.createQueue.Enqueue((data, meshData));
                 }
-                ChunkData data = new ChunkData(chunkSize, this, pos);
-                ChunkData newData = terrainGenerator.GenerateChunkData(data, mapSeedOffset);
-                ChunkData loadedData = WorldDataSaveSystem.Load(worldName, newData);
-                dictionary.TryAdd(pos, loadedData);
             }
-            return dictionary;
-        },
-        tasktokenSource.Token); 
-    }
+            catch (OperationCanceledException)
+            {
+                break;
+            }
+            catch (Exception ex)
+            {
+                Debug.LogException(ex);
+            }
 
-    IEnumerator ChunkCreationCoroutine(ConcurrentDictionary<Vector3Int, MeshData> meshDataDictionary)
-    {
-        foreach (var item in meshDataDictionary)
-        {
-            CreateChunk(worldData, item.Key, item.Value);
-            yield return new WaitForEndOfFrame();
-        }
-
-        if (IsWorldCreated == false)
-        {
-            IsWorldCreated = true;
-            OnWorldCreated?.Invoke();
+            await Task.Yield();
         }
     }
 
-    IEnumerator CreateChunksIncrementally(List<ChunkData> dataToRender, Vector3Int playerPosition)
+    private void ProcessGeneratedChunkData()
     {
-        // Sort nearest chunks first
-        dataToRender = dataToRender
-            .OrderBy(chunk => (chunk.worldPosition - playerPosition).sqrMagnitude)
-            .ToList();
-
-        foreach (ChunkData data in dataToRender)
+        while (worldData.generatedChunkDataQueue.TryDequeue(out ChunkData data))
         {
-            if (tasktokenSource.Token.IsCancellationRequested)
+            worldData.chunkDataDictionary[data.worldPosition] = data;
+
+            worldData.queuedChunkData.Remove(data.worldPosition);
+
+            //AddTreeLeaves(data);
+        }
+    }
+
+
+    private IEnumerator ChunkCreationCoroutine()
+    {
+        while (true)
+        {
+            int chunksPerFrame = 8;
+
+            for (int i = 0; i < chunksPerFrame; i++)
             {
-                yield break;
+                if (!worldData.createQueue.TryDequeue(out var item))
+                    break;
+
+                Vector3Int chunkPos = item.Item1.worldPosition;
+
+                CreateChunk(chunkPos, item.Item2, item.Item1);
+
+                // Fire world created once nearby chunk exists
+                if (!hasSpawnedPlayer)
+                {
+                    if (IsSpawnAreaReady(Vector3Int.zero))
+                    {
+                        hasSpawnedPlayer = true;
+
+                        OnWorldCreated?.Invoke();
+                    }
+                }
             }
-
-            Task<MeshData> meshTask = Task.Run(() =>
-            {
-                return Chunk.GetChunkMeshData(data);
-            });
-
-            while (!meshTask.IsCompleted)
-            {
-                yield return null;
-            }
-
-            if (meshTask.IsCanceled || meshTask.IsFaulted)
-            {
-                continue;
-            }
-
-            MeshData meshData = meshTask.Result;
-
-            CreateChunk(worldData, data.worldPosition, meshData);
 
             yield return null;
         }
-
-        if (IsWorldCreated == false)
-        {
-            IsWorldCreated = true;
-            OnWorldCreated?.Invoke();
-        }
     }
 
-    private void CreateChunk(WorldData worldData, Vector3Int position, MeshData meshData)
+    private bool IsSpawnAreaReady(Vector3Int playerChunk)
     {
-        ChunkRenderer chunkRenderer = worldRenderer.RenderChunk(worldData, position, meshData);
-        chunkRenderer.gameObject.name = $"Chunk_{position.x}_{position.y}_{position.z}";
-        worldData.chunkDictionary.Add(position, chunkRenderer);
+        for (int x = -1; x <= 1; x++)
+        {
+            for (int z = -1; z <= 1; z++)
+            {
+                Vector3Int checkPos = playerChunk + new Vector3Int(x * chunkSize, 0, z * chunkSize);
 
-        ChunkData chunkData = worldData.chunkDataDictionary[position];
+                if (!worldData.chunkDictionary.ContainsKey(checkPos))
+                {
+                    return false;
+                }
+            }
+        }
+
+        return true;
+    }
+
+    private void CreateChunk(Vector3Int position, MeshData meshData, ChunkData chunkData)
+    {
+        if (worldData.chunkDictionary.ContainsKey(position))
+        {
+            worldData.queuedMeshes.Remove(position);
+            return;
+        }
+        ChunkRenderer chunkRenderer = worldRenderer.RenderChunk(position, meshData, chunkData);
+        chunkRenderer.gameObject.name = $"Chunk_{position.x}_{position.y}_{position.z}";
+
+        worldData.chunkDictionary[position] = chunkRenderer;
+        worldData.queuedMeshes.Remove(position);
+
         chunkRenderer.CreateStorages(chunkData);
         chunkRenderer.CreateCraftingStations(chunkData);
     }
@@ -298,13 +363,6 @@ public class World : MonoBehaviour
 
         Vector3Int blockInChunkCoordinates = Chunk.GetBlockInChunkCoordinates(containerChunk, new Vector3Int(x, y, z));
         return Chunk.GetLightFromChunkCoordinates(containerChunk, blockInChunkCoordinates);
-    }
-
-    public async void LoadAdditionalChunksRequest(GameObject player)
-    {
-        Debug.Log("Load more chunks");
-        await GenerateWorld(Vector3Int.RoundToInt(player.transform.position));
-        OnNewChunksGenerated?.Invoke();
     }
 
     public bool SetBlock(RaycastHit hit, BlockType blockType)
@@ -479,11 +537,6 @@ public class World : MonoBehaviour
         return -(worldHorizontalChunkSize - surfaceChunkSize) * chunkSize;
     }
 
-    public void OnDisable()
-    {
-        tasktokenSource.Cancel();
-    }
-
     public static void AddMob(Transform mob)
     {
         if (mobs.Count < mobLimit)
@@ -542,6 +595,24 @@ public class World : MonoBehaviour
             }
         }
     }
+
+    private void OnDestroy()
+    {
+        StopWorldGeneration();
+    }
+
+    private void OnApplicationQuit()
+    {
+        StopWorldGeneration();
+    }
+
+    private void StopWorldGeneration()
+    {
+        if (taskTokenSource != null && !taskTokenSource.IsCancellationRequested)
+        {
+            taskTokenSource.Cancel();
+        }
+    }
 }
 
 public struct WorldGenerationData
@@ -555,7 +626,19 @@ public struct WorldGenerationData
 
 public struct WorldData
 {
-    public int chunkSize;
+    //Main thread
     public Dictionary<Vector3Int, ChunkData> chunkDataDictionary;
     public Dictionary<Vector3Int, ChunkRenderer> chunkDictionary;
+
+
+    //Worker queues
+    public ConcurrentQueue<Vector3Int> chunkDataQueue;
+    public ConcurrentQueue<ChunkData> generatedChunkDataQueue;
+    public ConcurrentQueue<ChunkData> meshQueue;
+    public ConcurrentQueue<(ChunkData, MeshData)> createQueue;
+
+
+    public HashSet<Vector3Int> queuedChunkData;
+    public HashSet<Vector3Int> currentRenderChunks;
+    public HashSet<Vector3Int> queuedMeshes;
 }

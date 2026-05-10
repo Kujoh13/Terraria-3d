@@ -17,7 +17,7 @@ public class WorldRenderer : MonoBehaviour
         chunkPool.Clear();
     }
 
-    public ChunkRenderer RenderChunk(WorldData worldData, Vector3Int position, MeshData meshData)
+    public ChunkRenderer RenderChunk(Vector3Int position, MeshData meshData, ChunkData chunkData)
     {
         ChunkRenderer newChunk = null;
         if (chunkPool.Count > 0)
@@ -40,7 +40,7 @@ public class WorldRenderer : MonoBehaviour
         }
         //newChunk.gameObject.name = "Chunk " + position.ToString();
 
-        newChunk.InitializeChunk(worldData.chunkDataDictionary[position]);
+        newChunk.InitializeChunk(chunkData);
         newChunk.UpdateChunk(meshData);
         return newChunk;
     }

@@ -12,10 +12,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b1d7f9a8e5284bb438fca91063cdea34, type: 3}
   m_Name: BiomeTemperatureNoiseSettings
   m_EditorClassIdentifier: 
-  noiseZoom: 0.002
+  noiseZoom: 0.01
   octaves: 1
   offset: {x: 50, y: 50}
   worldOffset: {x: 0, y: 0}
   persistance: 0.4
   redistributionModifier: 1.4
-  exponent: 2.5
+  exponent: 0.5

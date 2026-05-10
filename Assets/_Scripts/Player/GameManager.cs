@@ -1,19 +1,23 @@
 using Cinemachine;
-using System;
-using System.Collections;
 using UnityEngine;
 
 public class GameManager : MonoBehaviour
 {
+    public static GameManager Instance;
     public GameObject playerPrefab;
     private GameObject player;
     public Vector3Int currentPlayerChunkPosition = Vector3Int.zero;
-    private Vector3Int currentChunkCenter = Vector3Int.zero;
+    public Vector3Int currentChunkCenter = Vector3Int.zero;
 
     public World world;
 
     public float detectionTime = 1;
     public CinemachineVirtualCamera virtualCamera;
+
+    private void Awake()
+    {
+        Instance = this;
+    }
 
     public void SpawnPlayer()
     {
@@ -26,39 +30,21 @@ public class GameManager : MonoBehaviour
         {
             player = Instantiate(playerPrefab, hit.point + Vector3Int.up, Quaternion.identity);
             virtualCamera.Follow = player.transform.GetChild(0);
-            StartCheckingTheMap();
         }
     }
 
-    public void StartCheckingTheMap()
+    private void Update()
     {
-        SetCurrentChunkCoordinates();
-        StopAllCoroutines();
-        StartCoroutine(CheckIfShouldLoadNextPosition());
-    }
+        if (player == null)
+            return;
 
-    IEnumerator CheckIfShouldLoadNextPosition()
-    {
-        yield return new WaitForSeconds(detectionTime);
-        if (
-            Mathf.Abs(currentChunkCenter.x - player.transform.position.x) > world.chunkSize ||
-            Mathf.Abs(currentChunkCenter.y - player.transform.position.y) > world.chunkSize ||
-            Mathf.Abs(currentChunkCenter.z - player.transform.position.z) > world.chunkSize
-            )
+        Vector3Int newChunkPosition = WorldDataHelper.ChunkPositionFromBlockCoords(world, Vector3Int.RoundToInt(player.transform.position));
+
+        if (newChunkPosition != currentPlayerChunkPosition)
         {
-            world.LoadAdditionalChunksRequest(player);
+            currentPlayerChunkPosition = newChunkPosition;
+            Debug.Log("Load more chunks");
+            world.GenerateWorldAtPosition(currentPlayerChunkPosition);
         }
-        else
-        {
-            StartCoroutine(CheckIfShouldLoadNextPosition());
-        }
-    }
-
-    private void SetCurrentChunkCoordinates()
-    {
-        currentPlayerChunkPosition = WorldDataHelper.ChunkPositionFromBlockCoords(world, Vector3Int.RoundToInt(player.transform.position));
-        currentChunkCenter.x = currentPlayerChunkPosition.x + world.chunkSize / 2;
-        currentChunkCenter.y = currentPlayerChunkPosition.y + world.chunkSize / 2;
-        currentChunkCenter.z = currentPlayerChunkPosition.z + world.chunkSize / 2;
     }
 }
