@@ -21,117 +21,137 @@ MonoBehaviour:
     side: {x: 9, y: 0}
     isSolid: 0
     generatesCollider: 0
+    item: {fileID: 0}
   - blockType: 2
     up: {x: 6, y: 8}
     down: {x: 7, y: 4}
     side: {x: 7, y: 5}
     isSolid: 1
     generatesCollider: 1
+    item: {fileID: 11400000, guid: a11948337c3f4dd4398d3f74b8485c6f, type: 2}
   - blockType: 3
     up: {x: 7, y: 4}
     down: {x: 7, y: 4}
     side: {x: 7, y: 4}
     isSolid: 1
     generatesCollider: 1
+    item: {fileID: 11400000, guid: a11948337c3f4dd4398d3f74b8485c6f, type: 2}
   - blockType: 4
     up: {x: 3, y: 5}
     down: {x: 3, y: 5}
     side: {x: 3, y: 5}
     isSolid: 1
     generatesCollider: 1
+    item: {fileID: 11400000, guid: a24468c738e69294481219cd24adf79d, type: 2}
   - blockType: 5
     up: {x: 0, y: 0}
     down: {x: 0, y: 0}
     side: {x: 1, y: 9}
     isSolid: 1
     generatesCollider: 1
+    item: {fileID: 11400000, guid: f078b1e6a66abe842baf603db14bc090, type: 2}
   - blockType: 6
     up: {x: 5, y: 8}
     down: {x: 5, y: 8}
     side: {x: 5, y: 8}
     isSolid: 1
     generatesCollider: 1
+    item: {fileID: 0}
   - blockType: 7
     up: {x: 0, y: 3}
     down: {x: 0, y: 3}
     side: {x: 0, y: 3}
     isSolid: 0
     generatesCollider: 0
+    item: {fileID: 0}
   - blockType: 8
     up: {x: 3, y: 3}
     down: {x: 3, y: 3}
     side: {x: 3, y: 3}
     isSolid: 1
     generatesCollider: 1
+    item: {fileID: 11400000, guid: 40f982677484d4341ba63c223ccae0b7, type: 2}
   - blockType: 9
     up: {x: 8, y: 3}
     down: {x: 8, y: 3}
     side: {x: 8, y: 3}
     isSolid: 1
     generatesCollider: 1
+    item: {fileID: 11400000, guid: 3752671a655af5842a938588d059098c, type: 2}
   - blockType: 10
     up: {x: 8, y: 2}
     down: {x: 8, y: 3}
     side: {x: 8, y: 4}
     isSolid: 1
     generatesCollider: 1
+    item: {fileID: 11400000, guid: 3752671a655af5842a938588d059098c, type: 2}
   - blockType: 11
     up: {x: 0, y: 3}
     down: {x: 0, y: 3}
     side: {x: 0, y: 3}
     isSolid: 1
     generatesCollider: 1
+    item: {fileID: 11400000, guid: e03024f28380a864c9f17875e92528e2, type: 2}
   - blockType: 12
     up: {x: 3, y: 4}
     down: {x: 3, y: 4}
     side: {x: 3, y: 4}
     isSolid: 1
     generatesCollider: 1
+    item: {fileID: 11400000, guid: 1ab851b213e66cb4aaf3caf32eec9863, type: 2}
   - blockType: 13
     up: {x: 8, y: 7}
     down: {x: 8, y: 7}
     side: {x: 8, y: 8}
     isSolid: 1
     generatesCollider: 1
+    item: {fileID: 11400000, guid: 6feec17086f6d0345ad567315540bf3d, type: 2}
   - blockType: 14
     up: {x: 8, y: 9}
     down: {x: 8, y: 7}
     side: {x: 8, y: 8}
     isSolid: 1
     generatesCollider: 1
+    item: {fileID: 11400000, guid: 6feec17086f6d0345ad567315540bf3d, type: 2}
   - blockType: 15
     up: {x: 8, y: 1}
     down: {x: 8, y: 1}
     side: {x: 8, y: 1}
     isSolid: 1
     generatesCollider: 1
+    item: {fileID: 11400000, guid: 000ace173a545d04a9dcbb0b5e0e62dc, type: 2}
   - blockType: 16
     up: {x: 8, y: 0}
     down: {x: 8, y: 0}
     side: {x: 8, y: 0}
     isSolid: 1
     generatesCollider: 1
+    item: {fileID: 0}
   - blockType: 17
     up: {x: 3, y: 6}
     down: {x: 3, y: 6}
     side: {x: 3, y: 6}
     isSolid: 1
     generatesCollider: 1
+    item: {fileID: 11400000, guid: cfdbfc9951c4cc149917a4b4fe1116e6, type: 2}
   - blockType: 18
     up: {x: 3, y: 8}
     down: {x: 3, y: 8}
     side: {x: 3, y: 8}
     isSolid: 1
     generatesCollider: 1
+    item: {fileID: 11400000, guid: 2b36af1b44db1914b9946982ffdd64d1, type: 2}
   - blockType: 19
     up: {x: 1, y: 0}
     down: {x: 1, y: 0}
     side: {x: 1, y: 0}
     isSolid: 1
     generatesCollider: 1
+    item: {fileID: 11400000, guid: 936e8330fa565c2499fd5494da9dd696, type: 2}
   - blockType: 20
     up: {x: 2, y: 0}
     down: {x: 2, y: 0}
     side: {x: 2, y: 0}
     isSolid: 1
     generatesCollider: 1
+    item: {fileID: 11400000, guid: 19cfd497d24648440b2396b70c2b74e8, type: 2}

@@ -12,8 +12,7 @@ public static class BlockHelper
         Direction.up
     };
 
-    public static MeshData GetMeshData
-        (ChunkData chunk, int x, int y, int z, MeshData meshData, BlockType blockType)
+    public static MeshData GetMeshData (ChunkData chunk, int x, int y, int z, MeshData meshData, BlockType blockType)
     {
         if (blockType == BlockType.Air || blockType == BlockType.Nothing)
             return meshData;
@@ -28,11 +27,11 @@ public static class BlockHelper
                 if (blockType == BlockType.Water)
                 {
                     if (neighbourBlockType == BlockType.Air)
-                        meshData.waterMesh = GetFaceDataIn(direction, chunk, x, y, z, meshData.waterMesh, blockType);
+                        meshData.waterMesh = GetFaceDataIn(direction, chunk, x, y, z, meshData.waterMesh, blockType, neighbourBlockCoordinates);
                 }
                 else
                 {
-                    meshData = GetFaceDataIn(direction, chunk, x, y, z, meshData, blockType);
+                    meshData = GetFaceDataIn(direction, chunk, x, y, z, meshData, blockType, neighbourBlockCoordinates);
                 }
             }
         }
@@ -47,25 +46,39 @@ public static class BlockHelper
             return false;
 
         // Transparent block
-        return !BlockDataManager.blockTextureDataDictionary[neighbor].isSolid;
+        return !BlockDataManager.blockTextureDataDictionary[(int)neighbor].isSolid;
     }
 
-    public static MeshData GetFaceDataIn(Direction direction, ChunkData chunk, int x, int y, int z, MeshData meshData, BlockType blockType)
+    public static MeshData GetFaceDataIn(Direction direction, ChunkData chunk, int x, int y, int z, MeshData meshData, BlockType blockType, Vector3Int neighbourPosition)
     {
         GetFaceVertices(direction, x, y, z, meshData, blockType);
-        meshData.AddQuadTriangles(BlockDataManager.blockTextureDataDictionary[blockType].generatesCollider);
+
+        meshData.AddQuadTriangles(BlockDataManager.blockTextureDataDictionary[(int)blockType].generatesCollider);
+
         meshData.uvs.AddRange(FaceUVs(direction, blockType));
 
-        float light = GetFaceLight(direction);
+        Vector3Int currentWorldPos = chunk.worldPosition + new Vector3Int(x, y, z);
+        Vector3Int worldLightPosition = chunk.worldPosition + neighbourPosition;
 
-        meshData.AddQuadColors(new Color(light, light, light));
+        byte lightLevel = WorldDataHelper.GetLight(chunk.worldReference, worldLightPosition);
+
+        if (blockType == BlockType.Water)
+        {
+            byte currentWaterLight = WorldDataHelper.GetLight(chunk.worldReference, currentWorldPos);
+            lightLevel = (byte)Mathf.Max(lightLevel, currentWaterLight);
+        }
+
+        float light = GetFaceLight(direction) * (lightLevel / 15f);
+        light = Mathf.Clamp01(light);
+
+        meshData.AddQuadColors(new Color(light, light, light, 1f));
 
         return meshData;
     }
 
     public static void GetFaceVertices(Direction direction, int x, int y, int z, MeshData meshData, BlockType blockType)
     {
-        var generatesCollider = BlockDataManager.blockTextureDataDictionary[blockType].generatesCollider;
+        var generatesCollider = BlockDataManager.blockTextureDataDictionary[(int)blockType].generatesCollider;
         //order of vertices matters for the normals and how we render the mesh
         switch (direction)
         {
@@ -158,9 +171,9 @@ public static class BlockHelper
     {
         return direction switch
         {
-            Direction.up => BlockDataManager.blockTextureDataDictionary[blockType].up,
-            Direction.down => BlockDataManager.blockTextureDataDictionary[blockType].down,
-            _ => BlockDataManager.blockTextureDataDictionary[blockType].side
+            Direction.up => BlockDataManager.blockTextureDataDictionary[(int)blockType].up,
+            Direction.down => BlockDataManager.blockTextureDataDictionary[(int)blockType].down,
+            _ => BlockDataManager.blockTextureDataDictionary[(int)blockType].side
         };
     }
 }

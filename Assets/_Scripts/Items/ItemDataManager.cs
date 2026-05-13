@@ -10,7 +10,7 @@ public class ItemDataManager : MonoBehaviour
     public static Dictionary<int, BlockType> itemToBlockDictionary = new Dictionary<int, BlockType>();
     public static List<Projectile> projectiles = new List<Projectile>();
     public ItemDatabase itemData;
-    public BlockToItemSO blockToitemList;
+    public ItemToBlockSO itemToBlockList;
     public Texture2D spriteSheet;
     public ProjectileSO projectileList;
 
@@ -32,7 +32,7 @@ public class ItemDataManager : MonoBehaviour
             }
         }
 
-        foreach (var item in blockToitemList.blockToItemList)
+        foreach (var item in itemToBlockList.itemToBlockList)
         {
             if (itemToBlockDictionary.ContainsKey(item.item.id) == false)
             {

@@ -61,12 +61,7 @@ public class ChunkRenderer : MonoBehaviour
         meshCollider.sharedMesh = collisionMesh;
     }
 
-    public void UpdateChunk()
-    {
-        RenderMesh(Chunk.GetChunkMeshData(ChunkData));
-    }
-
-    public void UpdateChunk(MeshData data)
+    public void ApplyMeshData(MeshData data)
     {
         RenderMesh(data);
     }

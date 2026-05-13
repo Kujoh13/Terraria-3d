@@ -10,15 +10,17 @@ public class CutTree : ToolBehaviour
         if (Physics.Raycast(playerRay, out hit, range, groundMask))
         {
             BlockType type = world.GetBlockType(hit);
-            if (BlockDataManager.blockToItemDictionary.ContainsKey(type))
+            if (BlockDataManager.blockTextureDataDictionary[(int)type] != null)
             {
-                int itemId = BlockDataManager.blockToItemDictionary[type];
+                int itemId = BlockDataManager.blockTextureDataDictionary[(int)type].item.id;
+                if (itemId == -1)
+                    return;
                 Item itemData = ItemDataManager.GetItemData(itemId);
                 if (itemData is BlockItem blockData)
                 {
                     if (power >= blockData.powerNeeded && blockData.toolType == BlockToolType.Axe)
                     {
-                        world.SetBlock(hit, BlockType.Air);
+                        world.RemoveBlock(hit);
                         ItemDropManager.Instance.CreateItemDrop(itemId, 1, hit.point);
                         Debug.Log("Chopped tree type of " + type);
                     }

@@ -16,5 +16,6 @@ public class TextureData
     public Vector2Int up, down, side;
     public bool isSolid = true;
     public bool generatesCollider = true;
+    public Item item;
 }
 

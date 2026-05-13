@@ -51,18 +51,29 @@ public static class Chunk
             return chunkData.blocks[index];
         }
         
-        return chunkData.worldReference.GetBlockFromChunkCoordinates(chunkData, chunkData.worldPosition.x + x, chunkData.worldPosition.y + y, chunkData.worldPosition.z + z);
+        return chunkData.worldReference.GetBlockFromChunkCoordinates(chunkData.worldPosition.x + x, chunkData.worldPosition.y + y, chunkData.worldPosition.z + z);
     }
 
-    public static byte GetLightFromChunkCoordinates(ChunkData chunkData, int x, int y, int z)
+    public static byte GetBlockLightFromChunkCoordinates(ChunkData chunkData, int x, int y, int z)
     {
         if (InRange(chunkData, x) && InRange(chunkData, y) && InRange(chunkData, z))
         {
             int index = GetIndexFromPosition(chunkData, x, y, z);
-            return chunkData.lightMap[index];
+            return chunkData.blockLight[index];
         }
 
-        return chunkData.worldReference.GetLightFromChunkCoordinates(chunkData, chunkData.worldPosition.x + x, chunkData.worldPosition.y + y, chunkData.worldPosition.z + z);
+        return chunkData.worldReference.GetBlockLightFromChunkCoordinates(chunkData.worldPosition.x + x, chunkData.worldPosition.y + y, chunkData.worldPosition.z + z);
+    }
+
+    public static byte GetSkyLightFromChunkCoordinates(ChunkData chunkData, int x, int y, int z)
+    {
+        if (InRange(chunkData, x) && InRange(chunkData, y) && InRange(chunkData, z))
+        {
+            int index = GetIndexFromPosition(chunkData, x, y, z);
+            return chunkData.skyLight[index];
+        }
+
+        return chunkData.worldReference.GetSkyLightFromChunkCoordinates(chunkData.worldPosition.x + x, chunkData.worldPosition.y + y, chunkData.worldPosition.z + z);
     }
 
     public static BlockType GetBlockFromChunkCoordinates(ChunkData chunkData, Vector3Int chunkCoordinates)
@@ -70,9 +81,22 @@ public static class Chunk
         return GetBlockFromChunkCoordinates(chunkData, chunkCoordinates.x, chunkCoordinates.y, chunkCoordinates.z);
     }
 
+    public static byte GetBlockLightFromChunkCoordinates(ChunkData chunkData, Vector3Int chunkCoordinates)
+    {
+        return GetBlockLightFromChunkCoordinates(chunkData, chunkCoordinates.x, chunkCoordinates.y, chunkCoordinates.z);
+    }
+
+    public static byte GetSkyLightFromChunkCoordinates(ChunkData chunkData, Vector3Int chunkCoordinates)
+    {
+        return GetSkyLightFromChunkCoordinates(chunkData, chunkCoordinates.x, chunkCoordinates.y, chunkCoordinates.z);
+    }
+
     public static byte GetLightFromChunkCoordinates(ChunkData chunkData, Vector3Int chunkCoordinates)
     {
-        return GetLightFromChunkCoordinates(chunkData, chunkCoordinates.x, chunkCoordinates.y, chunkCoordinates.z);
+        byte skyLight = GetSkyLightFromChunkCoordinates(chunkData, chunkCoordinates.x, chunkCoordinates.y, chunkCoordinates.z);
+        byte blockLight = GetBlockLightFromChunkCoordinates(chunkData, chunkCoordinates.x, chunkCoordinates.y, chunkCoordinates.z);
+
+        return (byte)Mathf.Max(skyLight, blockLight);
     }
 
     public static void SetBlock(ChunkData chunkData, Vector3Int localPosition, BlockType block)
@@ -88,16 +112,29 @@ public static class Chunk
         }
     }
 
-    public static void SetLight(ChunkData chunkData, Vector3Int localPosition, byte lightLevel)
+    public static void SetSkyLight(ChunkData chunkData, Vector3Int localPosition, byte lightLevel)
     {
         if (InRange(chunkData, localPosition.x) && InRange(chunkData, localPosition.z) && InRange(chunkData, localPosition.y))
         {
             int index = GetIndexFromPosition(chunkData, localPosition.x, localPosition.y, localPosition.z);
-            chunkData.lightMap[index] = lightLevel;
+            chunkData.skyLight[index] = lightLevel;
         }
         else
         {
-            WorldDataHelper.SetLight(chunkData.worldReference, localPosition + chunkData.worldPosition, lightLevel);
+            WorldDataHelper.SetSkyLight(chunkData.worldReference, localPosition + chunkData.worldPosition, lightLevel);
+        }
+    }
+
+    public static void SetBlockLight(ChunkData chunkData, Vector3Int localPosition, byte lightLevel)
+    {
+        if (InRange(chunkData, localPosition.x) && InRange(chunkData, localPosition.z) && InRange(chunkData, localPosition.y))
+        {
+            int index = GetIndexFromPosition(chunkData, localPosition.x, localPosition.y, localPosition.z);
+            chunkData.blockLight[index] = lightLevel;
+        }
+        else
+        {
+            WorldDataHelper.SetBlockLight(chunkData.worldReference, localPosition + chunkData.worldPosition, lightLevel);
         }
     }
 

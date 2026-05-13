@@ -3,14 +3,14 @@ using System.Collections.Generic;
 using UnityEngine;
 
 [CreateAssetMenu(fileName = "Block Data", menuName = "Data/Block To Item")]
-public class BlockToItemSO : ScriptableObject
+public class ItemToBlockSO : ScriptableObject
 {
-    public List<BlockToItem> blockToItemList;
+    public List<ItemToBlock> itemToBlockList;
 }
 
 [Serializable]
-public struct BlockToItem
+public class ItemToBlock
 {
-    public BlockType blockType;
     public Item item;
+    public BlockType blockType;
 }

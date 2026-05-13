@@ -22,15 +22,17 @@ public class MineBlock : ToolBehaviour
             else
             {
                 BlockType type = world.GetBlockType(hit);
-                if (BlockDataManager.blockToItemDictionary.ContainsKey(type))
+                if (BlockDataManager.blockTextureDataDictionary[(int)type] != null) 
                 {
-                    int itemId = BlockDataManager.blockToItemDictionary[type];
+                    int itemId = BlockDataManager.blockTextureDataDictionary[(int)type].item.id;
+                    if (itemId == -1)
+                        return;
                     Item itemData = ItemDataManager.GetItemData(itemId);
                     if (itemData is BlockItem blockData)
                     {
                         if (power >= blockData.powerNeeded && blockData.toolType == BlockToolType.Pickaxe)
                         {
-                            world.SetBlock(hit, BlockType.Air);
+                            world.RemoveBlock(hit);
                             ItemDropManager.Instance.CreateItemDrop(itemId, 1, hit.point);
                             Debug.Log("Mined block type of " + type);
                         }

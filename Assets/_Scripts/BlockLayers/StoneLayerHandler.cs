@@ -26,7 +26,7 @@ public class StoneLayerHandler : BlockLayerHandler
             int endPosition = Mathf.Min(y + chunkData.chunkSize, surfaceHeightNoise + 1);
             for (int i = startPosition; i < endPosition; i++)
             {
-                Vector3Int pos = new Vector3Int(x, i, z);
+                Vector3Int pos = new Vector3Int(x, i - chunkData.worldPosition.y, z);
                 Chunk.SetBlock(chunkData, pos, BlockType.Stone);
             }
             return true;

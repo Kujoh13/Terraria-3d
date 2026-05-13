@@ -44,8 +44,6 @@ public class TerrainGenerator: MonoBehaviour
         GenerateBiomePoints(world.biomeChunkSize, world.chunkSize, world.mapSeedOffset);
 
         PrecalculateBiomeMap(worldSizeInBlocks);
-
-        //Debug.Log(GetBiomeGeneratorFromPosition(new Vector3Int(-16, 0, 0)).gameObject.name);
     }
 
     private int GetMapId(Vector3Int position)
@@ -61,9 +59,14 @@ public class TerrainGenerator: MonoBehaviour
         return biomeGeneratorsData[biomeMap[GetMapId(position)]].biomeGenerator;
     }
 
-    private int GetHeightFromPosition(Vector3Int position)
+    private int GetTerrainHeight(Vector3Int position)
     {
         return heightMap[GetMapId(position)];
+    }
+
+    public int GetTerrainHeight(int worldX, int worldZ)
+    {
+        return heightMap[GetMapId(new Vector3Int(worldX, 0, worldZ))];
     }
 
     private byte GetBiomeID(BiomeGenerator biomeGenerator)
@@ -115,175 +118,99 @@ public class TerrainGenerator: MonoBehaviour
             {
                 Vector3Int worldPos = new Vector3Int(data.worldPosition.x + x, 0, data.worldPosition.z + z);
                 biomeGenerator = GetBiomeGeneratorFromPosition(worldPos);
-                int height = GetHeightFromPosition(worldPos);
+                int height = GetTerrainHeight(worldPos);
                 data = biomeGenerator.ProcessChunkColumn(data, x, z, mapSeedOffset, height);
             }
         }
+        data.state = ChunkState.BlocksReady;
         return data;
     }
 
-    private BiomeGeneratorSelection SelectBiomeGenerator(
-    Vector3Int worldPosition,
-    bool useDomainWarping = true)
+    private BiomeGeneratorSelection SelectBiomeGenerator(Vector3Int worldPosition, bool useDomainWarping = true)
     {
         if (useDomainWarping)
         {
-            Vector2Int domainOffset =
-                biomeDomainWarping.GenerateDomainOffsetInt(
-                    worldPosition.x,
-                    worldPosition.z);
+            Vector2Int domainOffset = biomeDomainWarping.GenerateDomainOffsetInt(worldPosition.x, worldPosition.z);
 
-            worldPosition += new Vector3Int(
-                domainOffset.x,
-                0,
-                domainOffset.y);
+            worldPosition += new Vector3Int(domainOffset.x, 0, domainOffset.y);
         }
 
         int biomeSpacing = world.biomeChunkSize * world.chunkSize;
 
         // Current biome grid cell
-        int biomeX =
-            Mathf.FloorToInt(
-                (worldPosition.x - minPositionX) /
-                (float)biomeSpacing);
+        int biomeX = Mathf.FloorToInt((worldPosition.x - minPositionX) / (float)biomeSpacing);
 
-        int biomeZ =
-            Mathf.FloorToInt(
-                (worldPosition.z - minPositionZ) /
-                (float)biomeSpacing);
+        int biomeZ = Mathf.FloorToInt((worldPosition.z - minPositionZ) / (float)biomeSpacing);
 
         // Local position inside biome cell (0-1)
-        float localX =
-            ((worldPosition.x - minPositionX) % biomeSpacing)
-            / (float)biomeSpacing;
+        float localX = ((worldPosition.x - minPositionX) % biomeSpacing) / (float)biomeSpacing;
 
-        float localZ =
-            ((worldPosition.z - minPositionZ) % biomeSpacing)
-            / (float)biomeSpacing;
+        float localZ = ((worldPosition.z - minPositionZ) % biomeSpacing) / (float)biomeSpacing;
 
         if (localX < 0) localX += 1f;
         if (localZ < 0) localZ += 1f;
 
         // Neighbor biome cell
-        int nextBiomeX =
-            biomeX + 1;
+        int nextBiomeX = biomeX + 1;
 
-        int nextBiomeZ =
-            biomeZ + 1;
+        int nextBiomeZ = biomeZ + 1;
 
         // Clamp world bounds
-        biomeX =
-            Mathf.Clamp(
-                biomeX,
-                0,
-                biomeGridSize - 1);
+        biomeX = Mathf.Clamp(biomeX, 0, biomeGridSize - 1);
 
-        biomeZ =
-            Mathf.Clamp(
-                biomeZ,
-                0,
-                biomeGridSize - 1);
+        biomeZ = Mathf.Clamp(biomeZ, 0, biomeGridSize - 1);
 
-        nextBiomeX =
-            Mathf.Clamp(
-                nextBiomeX,
-                0,
-                biomeGridSize - 1);
+        nextBiomeX = Mathf.Clamp(nextBiomeX, 0, biomeGridSize - 1);
 
-        nextBiomeZ =
-            Mathf.Clamp(
-                nextBiomeZ,
-                0,
-                biomeGridSize - 1);
+        nextBiomeZ = Mathf.Clamp(nextBiomeZ, 0, biomeGridSize - 1);
 
         // 4 biome indices
-        int bottomLeft =
-            biomeX * biomeGridSize + biomeZ;
+        int bottomLeft = biomeX * biomeGridSize + biomeZ;
 
-        int bottomRight =
-            nextBiomeX * biomeGridSize + biomeZ;
+        int bottomRight = nextBiomeX * biomeGridSize + biomeZ;
 
-        int topLeft =
-            biomeX * biomeGridSize + nextBiomeZ;
+        int topLeft = biomeX * biomeGridSize + nextBiomeZ;
 
-        int topRight =
-            nextBiomeX * biomeGridSize + nextBiomeZ;
+        int topRight = nextBiomeX * biomeGridSize + nextBiomeZ;
 
         // Biomes
-        BiomeGenerator biomeBL =
-            SelectBiome(bottomLeft);
+        BiomeGenerator biomeBL = SelectBiome(bottomLeft);
 
-        BiomeGenerator biomeBR =
-            SelectBiome(bottomRight);
+        BiomeGenerator biomeBR = SelectBiome(bottomRight);
 
-        BiomeGenerator biomeTL =
-            SelectBiome(topLeft);
+        BiomeGenerator biomeTL = SelectBiome(topLeft);
 
-        BiomeGenerator biomeTR =
-            SelectBiome(topRight);
+        BiomeGenerator biomeTR = SelectBiome(topRight);
 
         // Heights
-        float heightBL =
-            biomeBL.GetSurfaceHeightNoise(
-                worldPosition.x,
-                worldPosition.z,
-                biomeBL.biomeMaxHeight);
+        float heightBL = biomeBL.GetSurfaceHeightNoise( worldPosition.x, worldPosition.z, biomeBL.biomeMaxHeight);
 
-        float heightBR =
-            biomeBR.GetSurfaceHeightNoise(
-                worldPosition.x,
-                worldPosition.z,
-                biomeBR.biomeMaxHeight);
+        float heightBR = biomeBR.GetSurfaceHeightNoise(worldPosition.x, worldPosition.z, biomeBR.biomeMaxHeight);
 
-        float heightTL =
-            biomeTL.GetSurfaceHeightNoise(
-                worldPosition.x,
-                worldPosition.z,
-                biomeTL.biomeMaxHeight);
+        float heightTL = biomeTL.GetSurfaceHeightNoise(worldPosition.x, worldPosition.z, biomeTL.biomeMaxHeight);
 
-        float heightTR =
-            biomeTR.GetSurfaceHeightNoise(
-                worldPosition.x,
-                worldPosition.z,
-                biomeTR.biomeMaxHeight);
+        float heightTR = biomeTR.GetSurfaceHeightNoise(worldPosition.x, worldPosition.z, biomeTR.biomeMaxHeight);
 
         // Bilinear interpolation
-        float bottomHeight =
-            Mathf.Lerp(
-                heightBL,
-                heightBR,
-                localX);
+        float bottomHeight = Mathf.Lerp(heightBL, heightBR, localX);
 
-        float topHeight =
-            Mathf.Lerp(
-                heightTL,
-                heightTR,
-                localX);
+        float topHeight = Mathf.Lerp(heightTL, heightTR, localX);
 
-        float blendedHeight =
-            Mathf.Lerp(
-                bottomHeight,
-                topHeight,
-                localZ);
+        float blendedHeight = Mathf.Lerp(bottomHeight, topHeight, localZ);
 
         // Weights
-        float weightBL =
-            (1f - localX) * (1f - localZ);
+        float weightBL = (1f - localX) * (1f - localZ);
 
-        float weightBR =
-            localX * (1f - localZ);
+        float weightBR = localX * (1f - localZ);
 
-        float weightTL =
-            (1f - localX) * localZ;
+        float weightTL = (1f - localX) * localZ;
 
-        float weightTR =
-            localX * localZ;
+        float weightTR = localX * localZ;
 
         // Dominant biome
         float maxWeight = weightBL;
 
-        BiomeGenerator dominantBiome =
-            biomeBL;
+        BiomeGenerator dominantBiome = biomeBL;
 
         if (weightBR > maxWeight)
         {
@@ -302,9 +229,7 @@ public class TerrainGenerator: MonoBehaviour
             dominantBiome = biomeTR;
         }
 
-        return new BiomeGeneratorSelection(
-            dominantBiome,
-            Mathf.RoundToInt(blendedHeight));
+        return new BiomeGeneratorSelection(dominantBiome, Mathf.RoundToInt(blendedHeight));
     }
 
     private BiomeGenerator SelectBiome(int index)
@@ -318,76 +243,6 @@ public class TerrainGenerator: MonoBehaviour
                 return data.biomeGenerator;
         }
         return biomeGeneratorsData[0].biomeGenerator;
-    }
-
-    private void GetClosestBiomeIndices(Vector3Int position, out BiomeSelectionHelper closest, out BiomeSelectionHelper secondClosest)
-    {
-        int biomeSpacing = world.biomeChunkSize * world.chunkSize;
-        int biomeGridSize = worldSizeInBlocks / biomeSpacing;
-        // Current biome cell
-        int biomeX = Mathf.FloorToInt((position.x - minPositionX) / (float)biomeSpacing);
-
-        int biomeZ = Mathf.FloorToInt((position.z - minPositionZ) / (float)biomeSpacing);
-
-        // Local position inside biome cell (0-1)
-        float localX = ((position.x - minPositionX) % biomeSpacing) / (float)biomeSpacing;
-
-        float localZ = ((position.z - minPositionZ) % biomeSpacing) / (float)biomeSpacing;
-
-        // Current biome
-        int currentIndex = biomeX * biomeGridSize + biomeZ;
-
-        // Decide neighboring biome
-        int neighborBiomeX = biomeX;
-        int neighborBiomeZ = biomeZ;
-
-        // Horizontal neighbor
-        if (localX < 0.5f)
-        {
-            neighborBiomeX--;
-        }
-        else
-        {
-            neighborBiomeX++;
-        }
-
-        // Vertical neighbor
-        if (localZ < 0.5f)
-        {
-            neighborBiomeZ--;
-        }
-        else
-        {
-            neighborBiomeZ++;
-        }
-
-        // Clamp bounds
-        neighborBiomeX = Mathf.Clamp(neighborBiomeX, 0, biomeGridSize - 1);
-
-        neighborBiomeZ = Mathf.Clamp(neighborBiomeZ, 0, biomeGridSize - 1);
-
-        int neighborIndex = neighborBiomeX * biomeGridSize + neighborBiomeZ;
-
-        //Debug.Log($"current index: {currentIndex}");
-        //Debug.Log($"neighbor index: {neighborIndex}");
-
-        // Current biome center
-        Vector3Int currentCenter = biomeCenters[currentIndex];
-
-        // Neighbor biome center
-        Vector3Int neighborCenter = biomeCenters[neighborIndex];
-
-        closest = new BiomeSelectionHelper
-        {
-            Index = currentIndex,
-            Distance = (currentCenter - position).sqrMagnitude
-        };
-
-        secondClosest = new BiomeSelectionHelper
-        {
-            Index = neighborIndex,
-            Distance = (neighborCenter - position).sqrMagnitude
-        };
     }
 
     private struct BiomeSelectionHelper

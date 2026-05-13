@@ -707,7 +707,7 @@ MonoBehaviour:
   tileSize: 64
   columns: 8
   itemData: {fileID: 11400000, guid: 16fc054d64ea6a84cbfb5072559afa72, type: 2}
-  blockToitemList: {fileID: 11400000, guid: 45e825ba0e68e0841a7737e5d1439289, type: 2}
+  itemToBlockList: {fileID: 11400000, guid: 45e825ba0e68e0841a7737e5d1439289, type: 2}
   spriteSheet: {fileID: 2800000, guid: ca2dfb3b83731af4b8f98d919f063fa8, type: 3}
   projectileList: {fileID: 11400000, guid: d6d118c785d4eaa4599f1c3642eee710, type: 2}
 --- !u!4 &128105997
@@ -3565,23 +3565,23 @@ MonoBehaviour:
   biomeHumidityNoise: {fileID: 11400000, guid: 656f343aad53cd44e848c93072c1807a, type: 2}
   biomeDomainWarping: {fileID: 1375520300}
   biomeGeneratorsData:
-  - temperatureStartThreshold: 0.4
-    temperatureEndThreshold: 0.7
+  - temperatureStartThreshold: 0.3
+    temperatureEndThreshold: 0.6
     humidityStartThreshold: 0
     humidityEndThreshold: 0.5
     biomeGenerator: {fileID: 90747080}
-  - temperatureStartThreshold: 0.4
-    temperatureEndThreshold: 0.7
+  - temperatureStartThreshold: 0.3
+    temperatureEndThreshold: 0.6
     humidityStartThreshold: 0.5
     humidityEndThreshold: 1
     biomeGenerator: {fileID: 1256811960}
-  - temperatureStartThreshold: 0.7
+  - temperatureStartThreshold: 0.3
     temperatureEndThreshold: 1
     humidityStartThreshold: 0
     humidityEndThreshold: 1
     biomeGenerator: {fileID: 73429665}
   - temperatureStartThreshold: 0
-    temperatureEndThreshold: 0.4
+    temperatureEndThreshold: 0.3
     humidityStartThreshold: 0
     humidityEndThreshold: 1
     biomeGenerator: {fileID: 1659599058}
@@ -4876,7 +4876,7 @@ MonoBehaviour:
   surfaceChunkSize: 8
   underworldChunkSize: 4
   chunksPerFrame: 8
-  chunkRenderDistanceHorizontal: 6
+  chunkRenderDistanceHorizontal: 8
   chunkRenderDistanceVertical: 1
   biomeChunkSize: 5
   worldName: New World

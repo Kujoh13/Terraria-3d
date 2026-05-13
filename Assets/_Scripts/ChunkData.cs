@@ -3,10 +3,12 @@ using UnityEngine;
 public class ChunkData
 {
     public BlockType[] blocks;
-    public byte[] lightMap;
+    public byte[] skyLight;
+    public byte[] blockLight;
     public int chunkSize = 16;
     public World worldReference;
     public Vector3Int worldPosition;
+    public ChunkState state;
 
     public bool modifiedByPlayer = false;
     public TreeData treeData;
@@ -17,7 +19,20 @@ public class ChunkData
         this.chunkSize = chunkSize;
         this.worldReference = world;
         this.worldPosition = worldPosition;
-        blocks = new BlockType[chunkSize * chunkSize * chunkSize];
+
+        int totalBlocks = chunkSize * chunkSize * chunkSize;
+        blocks = new BlockType[totalBlocks];
+        skyLight = new byte[totalBlocks];
+        blockLight = new byte[totalBlocks];
+
         chunkEntityData = new ChunkEntityData();
+        this.state = ChunkState.Empty;
     }
+}
+public enum ChunkState
+{
+    Empty,
+    BlocksReady,
+    DecoratedReady,
+    LightReady,
 }

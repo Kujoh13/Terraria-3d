@@ -32,6 +32,7 @@ public class WorldRenderer : MonoBehaviour
             }
             newChunk.transform.position = position;
             newChunk.gameObject.SetActive(true);
+            newChunk.ModifiedByPlayer = false;
         }
         else
         {
@@ -41,7 +42,7 @@ public class WorldRenderer : MonoBehaviour
         //newChunk.gameObject.name = "Chunk " + position.ToString();
 
         newChunk.InitializeChunk(chunkData);
-        newChunk.UpdateChunk(meshData);
+        newChunk.ApplyMeshData(meshData);
         return newChunk;
     }
 

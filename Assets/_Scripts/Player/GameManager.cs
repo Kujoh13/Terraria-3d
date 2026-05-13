@@ -42,9 +42,11 @@ public class GameManager : MonoBehaviour
 
         if (newChunkPosition != currentPlayerChunkPosition)
         {
-            currentPlayerChunkPosition = newChunkPosition;
+            Vector3Int delta = newChunkPosition - currentPlayerChunkPosition;
+            
             Debug.Log("Load more chunks");
-            world.GenerateWorldAtPosition(currentPlayerChunkPosition);
+            currentPlayerChunkPosition = newChunkPosition;
+            world.GenerateWorldAtPosition(currentPlayerChunkPosition, delta);
         }
     }
 }
