@@ -23,4 +23,5 @@ public enum BlockType
     Iron,
     Silver,
     Platinum,
+    Torch,
 }

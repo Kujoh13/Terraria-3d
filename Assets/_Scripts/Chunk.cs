@@ -16,14 +16,14 @@ public static class Chunk
     private static Vector3Int GetPositionFromIndex(ChunkData chunkData, int index)
     {
         int x = index % chunkData.chunkSize;
-        int y = (index / chunkData.chunkSize) % chunkData.chunkSize;
-        int z = index / (chunkData.chunkSize * chunkData.chunkSize);
+        int y = (index / chunkData.chunkSize) % chunkData.chunkHeight;
+        int z = index / (chunkData.chunkSize * chunkData.chunkHeight);
         return new Vector3Int(x, y, z);
     }
 
     private static int GetIndexFromPosition(ChunkData chunkData, int x, int y, int z)
     {
-        return z * chunkData.chunkSize * chunkData.chunkSize + y * chunkData.chunkSize + x;
+        return z * chunkData.chunkSize * chunkData.chunkHeight + y * chunkData.chunkSize + x;
     }
 
     public static Vector3Int GetBlockInChunkCoordinates(ChunkData chunkData, Vector3Int worldPosition)
@@ -43,9 +43,16 @@ public static class Chunk
         return true;
     }
 
+    private static bool InRangeHeight(ChunkData chunkData, int axisCoordinate)
+    {
+        if (axisCoordinate < 0 || axisCoordinate >= chunkData.chunkHeight)
+            return false;
+        return true;
+    }
+
     public static BlockType GetBlockFromChunkCoordinates(ChunkData chunkData, int x, int y, int z)
     {
-        if (InRange(chunkData, x) && InRange(chunkData, y) && InRange(chunkData, z))
+        if (InRange(chunkData, x) && InRangeHeight(chunkData, y) && InRange(chunkData, z))
         {
             int index = GetIndexFromPosition(chunkData, x, y, z);
             return chunkData.blocks[index];
@@ -56,7 +63,7 @@ public static class Chunk
 
     public static byte GetBlockLightFromChunkCoordinates(ChunkData chunkData, int x, int y, int z)
     {
-        if (InRange(chunkData, x) && InRange(chunkData, y) && InRange(chunkData, z))
+        if (InRange(chunkData, x) && InRangeHeight(chunkData, y) && InRange(chunkData, z))
         {
             int index = GetIndexFromPosition(chunkData, x, y, z);
             return chunkData.blockLight[index];
@@ -67,7 +74,7 @@ public static class Chunk
 
     public static byte GetSkyLightFromChunkCoordinates(ChunkData chunkData, int x, int y, int z)
     {
-        if (InRange(chunkData, x) && InRange(chunkData, y) && InRange(chunkData, z))
+        if (InRange(chunkData, x) && InRangeHeight(chunkData, y) && InRange(chunkData, z))
         {
             int index = GetIndexFromPosition(chunkData, x, y, z);
             return chunkData.skyLight[index];
@@ -101,20 +108,16 @@ public static class Chunk
 
     public static void SetBlock(ChunkData chunkData, Vector3Int localPosition, BlockType block)
     {
-        if (InRange(chunkData, localPosition.x) && InRange(chunkData, localPosition.z) && InRange(chunkData, localPosition.y))
+        if (InRange(chunkData, localPosition.x) && InRangeHeight(chunkData, localPosition.y) && InRange(chunkData, localPosition.z))
         {
             int index = GetIndexFromPosition(chunkData, localPosition.x, localPosition.y, localPosition.z);
             chunkData.blocks[index] = block;
-        }
-        else
-        {
-            WorldDataHelper.SetBlock(chunkData.worldReference, localPosition + chunkData.worldPosition, block);
         }
     }
 
     public static void SetSkyLight(ChunkData chunkData, Vector3Int localPosition, byte lightLevel)
     {
-        if (InRange(chunkData, localPosition.x) && InRange(chunkData, localPosition.z) && InRange(chunkData, localPosition.y))
+        if (InRange(chunkData, localPosition.x) && InRangeHeight(chunkData, localPosition.y) && InRange(chunkData, localPosition.z))
         {
             int index = GetIndexFromPosition(chunkData, localPosition.x, localPosition.y, localPosition.z);
             chunkData.skyLight[index] = lightLevel;
@@ -127,7 +130,7 @@ public static class Chunk
 
     public static void SetBlockLight(ChunkData chunkData, Vector3Int localPosition, byte lightLevel)
     {
-        if (InRange(chunkData, localPosition.x) && InRange(chunkData, localPosition.z) && InRange(chunkData, localPosition.y))
+        if (InRange(chunkData, localPosition.x) && InRangeHeight(chunkData, localPosition.y) && InRange(chunkData, localPosition.z))
         {
             int index = GetIndexFromPosition(chunkData, localPosition.x, localPosition.y, localPosition.z);
             chunkData.blockLight[index] = lightLevel;
@@ -153,7 +156,7 @@ public static class Chunk
         Vector3Int pos = new Vector3Int
         {
             x = Mathf.FloorToInt(x / (float)world.chunkSize) * world.chunkSize,
-            y = Mathf.FloorToInt(y / (float)world.chunkSize) * world.chunkSize,
+            y = Mathf.FloorToInt(y / (float)world.chunkHeight) * world.chunkHeight,
             z = Mathf.FloorToInt(z / (float)world.chunkSize) * world.chunkSize
         };
         return pos;
@@ -163,7 +166,7 @@ public static class Chunk
     {
         Vector3Int chunkPosition = GetBlockInChunkCoordinates(chunkData, worldPosition);
         if (chunkPosition.x == 0 || chunkPosition.x == chunkData.chunkSize - 1 ||
-            chunkPosition.y == 0 || chunkPosition.y == chunkData.chunkSize - 1||
+            chunkPosition.y == 0 || chunkPosition.y == chunkData.chunkHeight - 1||
             chunkPosition.z == 0 || chunkPosition.z == chunkData.chunkSize - 1)
         {
             return true;
@@ -187,7 +190,7 @@ public static class Chunk
         {
             neighboursToUpdate.Add(WorldDataHelper.GetChunkData(chunkData.worldReference, pos - Vector3Int.up));
         }
-        if (newPos.y == chunkData.chunkSize - 1)
+        if (newPos.y == chunkData.chunkHeight - 1)
         {
             neighboursToUpdate.Add(WorldDataHelper.GetChunkData(chunkData.worldReference, pos + Vector3Int.up));
         }

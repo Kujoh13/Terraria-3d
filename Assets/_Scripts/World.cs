@@ -4,7 +4,6 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using Unity.VisualScripting.Antlr3.Runtime;
 using UnityEngine;
 using UnityEngine.Events;
 
@@ -12,14 +11,16 @@ public class World : MonoBehaviour
 {
     [Header("World Settings")]
     public int chunkSize = 16;
+    public int chunkHeight = 128;
     public int worldHorizontalChunkSize = 80;
     public int worldVerticalChunkSize = 24;
     public int surfaceChunkSize = 8;
     public int underworldChunkSize = 4;
     public int chunksPerFrame = 8;
     
-    public int chunkRenderDistanceHorizontal = 8;
-    public int chunkRenderDistanceVertical = 1;
+    public int chunkRenderDistance = 8;
+    public int verticalChunkEdgeRenderThreshold = 24;
+    public int adjacentVerticalLayerRenderDistance = 1;
     public int biomeChunkSize = 8;
 
     public string worldName = "New World";
@@ -53,9 +54,10 @@ public class World : MonoBehaviour
     {
         worldData = new WorldData
         {
-            chunkDataDictionary = new Dictionary<Vector3Int, ChunkData>(),
+            chunkDataDictionary = new ConcurrentDictionary<Vector3Int, ChunkData>(),
             chunkDictionary = new Dictionary<Vector3Int, ChunkRenderer>(),
             lightHeightMap = new Dictionary<Vector2Int, int>(),
+            pendingTreeBlocks = new ConcurrentDictionary<Vector3Int, List<PendingBlock>>(),
 
             queuedChunkData = new HashSet<Vector3Int>(),
             queuedMeshes = new HashSet<Vector3Int>(),
@@ -65,6 +67,7 @@ public class World : MonoBehaviour
             generatedChunkDataQueue = new ConcurrentQueue<ChunkData>(),
             meshQueue = new ConcurrentQueue<ChunkData>(),
             createQueue = new ConcurrentQueue<(ChunkData, MeshData)>(),
+            priorityMeshQueue = new ConcurrentQueue<ChunkData>(),
 
             lightingQueue = new ConcurrentQueue<ChunkData>(),
             litChunkQueue = new ConcurrentQueue<ChunkData>(),
@@ -80,6 +83,8 @@ public class World : MonoBehaviour
     {
         taskTokenSource = new CancellationTokenSource();
         WorldDataSaveSystem.Initialize();
+        Debug.Log($"Min chunk height: {MinChunkHeightPosition()}");
+        Debug.Log($"Max chunk height: {MaxChunkHeightPosition()}");
     }
 
     private void Update()
@@ -95,20 +100,12 @@ public class World : MonoBehaviour
         StartLightingWorker();
         StartMeshWorker();
         StartCoroutine(ChunkCreationCoroutine());
-        GenerateWorldAtPosition(Vector3Int.zero);
+        GenerateWorldAtPosition(Vector3Int.zero, 0);
     }
 
-    public void GenerateWorldAtPosition(Vector3Int playerChunkPosition, Vector3Int? delta = null)
+    public void GenerateWorldAtPosition(Vector3Int playerChunkPosition, int playerY)
     {
-        WorldGenerationData worldGenerationData;
-        if (delta.HasValue == false)
-        {
-            worldGenerationData = GetPositionsThatPlayerSees(playerChunkPosition);
-        }
-        else
-        {
-            worldGenerationData = GetPositionsThatPlayerSees(playerChunkPosition, delta.Value);
-        }
+        WorldGenerationData worldGenerationData = GetPositionsThatPlayerSees(playerChunkPosition, playerY);
 
         foreach (Vector3Int pos in worldGenerationData.chunkPositionsToRemove)
         {
@@ -122,7 +119,7 @@ public class World : MonoBehaviour
 
         worldData.currentRenderChunks.Clear();
 
-        foreach (var pos in worldGenerationData.chunkPositionsToCreate)
+        foreach (var pos in worldGenerationData.allChunkPositionsNeeded)
         {
             worldData.currentRenderChunks.Add(pos);
         }
@@ -152,7 +149,7 @@ public class World : MonoBehaviour
         worldData.chunkDataQueue.Enqueue(pos);
     }
 
-    private void RequestChunkRender(Vector3Int pos, bool forceUpdate = false)
+    private void RequestChunkRender(Vector3Int pos, bool forceUpdate = false, bool priority = false)
     {
         if (!worldData.chunkDataDictionary.TryGetValue(pos, out ChunkData data))
             return;
@@ -167,7 +164,11 @@ public class World : MonoBehaviour
             return;
 
         worldData.queuedMeshes.Add(pos);
-        worldData.meshQueue.Enqueue(data);
+
+        if (priority)
+            worldData.priorityMeshQueue.Enqueue(data);
+        else
+            worldData.meshQueue.Enqueue(data);
     }
 
     private async void StartChunkDataWorker()
@@ -184,7 +185,7 @@ public class World : MonoBehaviour
                     {
                         token.ThrowIfCancellationRequested();
 
-                        ChunkData chunkData = new ChunkData(chunkSize, this, pos);
+                        ChunkData chunkData = new ChunkData(chunkSize, chunkHeight, this, pos);
 
                         ChunkData generated = terrainGenerator.GenerateChunkData(chunkData, mapSeedOffset);
 
@@ -263,17 +264,29 @@ public class World : MonoBehaviour
     private async void StartMeshWorker()
     {
         CancellationToken token = taskTokenSource.Token;
+
         while (!token.IsCancellationRequested)
         {
             try
             {
-                if (worldData.meshQueue.TryDequeue(out ChunkData data))
+                ChunkData data = null;
+
+                if (worldData.priorityMeshQueue.TryDequeue(out ChunkData priorityData))
+                {
+                    data = priorityData;
+                }
+                else if (worldData.meshQueue.TryDequeue(out ChunkData normalData))
+                {
+                    data = normalData;
+                }
+
+                if (data != null)
                 {
                     MeshData meshData = await Task.Run(() =>
                     {
                         token.ThrowIfCancellationRequested();
                         return Chunk.GetChunkMeshData(data);
-                    });
+                    }, token);
 
                     worldData.createQueue.Enqueue((data, meshData));
                 }
@@ -301,6 +314,8 @@ public class World : MonoBehaviour
 
             data.state = ChunkState.BlocksReady;
 
+            ApplyPendingTreeBlocks(data);
+
             TryDecorateChunk(data.worldPosition);
 
             foreach (Vector3Int neighbourPos in GetDirectNeighbourChunkPositions(data.worldPosition))
@@ -318,9 +333,6 @@ public class World : MonoBehaviour
         if (data.state != ChunkState.BlocksReady)
             return;
 
-        if (!HasRequiredNeighbourData(chunkPos))
-            return;
-
         AddTreeLeaves(data);
 
         data.state = ChunkState.DecoratedReady;
@@ -333,6 +345,24 @@ public class World : MonoBehaviour
         }
     }
 
+    private List<Vector3Int> GetDecorationNeighbourChunkPositions(Vector3Int chunkPos)
+    {
+        List<Vector3Int> result = new List<Vector3Int>();
+
+        for (int x = -1; x <= 1; x++)
+        {
+            for (int z = -1; z <= 1; z++)
+            {
+                result.Add(chunkPos + new Vector3Int(
+                    x * chunkSize,
+                    0,
+                    z * chunkSize));
+            }
+        }
+
+        return result;
+    }
+
     private void AddTreeLeaves(ChunkData sourceChunk)
     {
         if (sourceChunk.treeData == null)
@@ -342,28 +372,87 @@ public class World : MonoBehaviour
 
         for (int i = 0; i < sourceChunk.treeData.treeLeavesSolid.Count; i++)
         {
-            // treeLeavesSolid is LOCAL to sourceChunk
             Vector3Int localPos = sourceChunk.treeData.treeLeavesSolid[i];
-
-            // Convert local chunk position to world position
             Vector3Int worldPos = sourceChunk.worldPosition + localPos;
 
             BlockType blockType = sourceChunk.treeData.treeLeavesType[i];
 
-            WorldDataHelper.SetBlock(this, worldPos, blockType);
+            Vector3Int targetChunkPos = WorldDataHelper.ChunkPositionFromBlockCoords(this, worldPos);
 
-            UpdateLightHeight(worldPos, blockType);
+            if (worldData.chunkDataDictionary.TryGetValue(targetChunkPos, out ChunkData targetChunk))
+            {
+                WorldDataHelper.SetBlock(this, worldPos, blockType);
+                UpdateLightHeight(worldPos, blockType);
 
-            Vector3Int affectedChunkPos = WorldDataHelper.ChunkPositionFromBlockCoords(this, worldPos);
-
-            affectedChunks.Add(affectedChunkPos);
+                affectedChunks.Add(targetChunkPos);
+            }
+            else
+            {
+                AddPendingTreeBlock(targetChunkPos, worldPos, blockType);
+            }
         }
 
         sourceChunk.state = ChunkState.DecoratedReady;
 
         foreach (Vector3Int affectedChunkPos in affectedChunks)
         {
-            TryQueueLighting(affectedChunkPos);
+            MarkChunkNeedsRelightAfterDecoration(affectedChunkPos);
+
+            foreach (Vector3Int neighbourPos in GetDirectNeighbourChunkPositions(affectedChunkPos))
+            {
+                MarkChunkNeedsRelightAfterDecoration(neighbourPos);
+            }
+        }
+    }
+
+    private void AddPendingTreeBlock(Vector3Int targetChunkPos, Vector3Int worldPos, BlockType blockType)
+    {
+        List<PendingBlock> list = worldData.pendingTreeBlocks.GetOrAdd(
+            targetChunkPos,
+            _ => new List<PendingBlock>());
+
+        lock (list)
+        {
+            list.Add(new PendingBlock(worldPos, blockType));
+        }
+    }
+
+    private void ApplyPendingTreeBlocks(ChunkData chunk)
+    {
+        Vector3Int chunkPos = chunk.worldPosition;
+
+        if (!worldData.pendingTreeBlocks.TryRemove(chunkPos, out List<PendingBlock> pendingBlocks))
+            return;
+
+        lock (pendingBlocks)
+        {
+            for (int i = 0; i < pendingBlocks.Count; i++)
+            {
+                PendingBlock pending = pendingBlocks[i];
+
+                WorldDataHelper.SetBlock(this, pending.worldPosition, pending.blockType);
+                UpdateLightHeight(pending.worldPosition, pending.blockType);
+            }
+        }
+    }
+
+    private void MarkChunkNeedsRelightAfterDecoration(Vector3Int chunkPos)
+    {
+        if (!worldData.chunkDataDictionary.TryGetValue(chunkPos, out ChunkData chunk))
+            return;
+
+        if (chunk.state == ChunkState.BlocksReady)
+            return;
+
+        worldData.lightReadyChunks.Remove(chunkPos);
+        worldData.queuedMeshes.Remove(chunkPos);
+
+        chunk.state = ChunkState.DecoratedReady;
+
+        if (!worldData.queuedLighting.Contains(chunkPos))
+        {
+            worldData.queuedLighting.Add(chunkPos);
+            worldData.lightingQueue.Enqueue(chunk);
         }
     }
 
@@ -375,6 +464,8 @@ public class World : MonoBehaviour
 
             worldData.queuedLighting.Remove(chunkPos);
             worldData.queuedPriorityLighting.Remove(chunkPos);
+
+            data.state = ChunkState.LightReady;
             worldData.lightReadyChunks.Add(chunkPos);
 
             if (worldData.currentRenderChunks.Contains(chunkPos))
@@ -382,13 +473,21 @@ public class World : MonoBehaviour
                 RequestChunkRender(chunkPos, true);
             }
 
-            Vector3Int belowPos = chunkPos + new Vector3Int(0, -chunkSize, 0);
-            TryQueueLighting(belowPos);
-
+            // Important: remesh neighbours too, because their edge faces may sample this chunk's light
             foreach (Vector3Int neighbourPos in GetDirectNeighbourChunkPositions(chunkPos))
             {
+                if (worldData.currentRenderChunks.Contains(neighbourPos) &&
+                    worldData.chunkDataDictionary.TryGetValue(neighbourPos, out ChunkData neighbourData) &&
+                    neighbourData.state == ChunkState.LightReady)
+                {
+                    RequestChunkRender(neighbourPos, true);
+                }
+
                 TryQueueLighting(neighbourPos);
             }
+
+            Vector3Int belowPos = chunkPos + new Vector3Int(0, -chunkHeight, 0);
+            TryQueueLighting(belowPos);
         }
     }
 
@@ -419,7 +518,7 @@ public class World : MonoBehaviour
 
     private bool IsAboveChunkLightReady(Vector3Int chunkPos)
     {
-        Vector3Int abovePos = chunkPos + new Vector3Int(0, chunkSize, 0);
+        Vector3Int abovePos = chunkPos + new Vector3Int(0, chunkHeight, 0);
 
         // No chunk above world max height.
         if (abovePos.y > MaxChunkHeightPosition())
@@ -431,12 +530,12 @@ public class World : MonoBehaviour
         return aboveChunk.state == ChunkState.LightReady;
     }
 
-    private void RequestRelightAround(Vector3Int worldBlockPos, bool priority)
+    private void RequestRelightAround(
+    Vector3Int worldBlockPos,
+    bool priority,
+    int radius = 1)
     {
-        Vector3Int centerChunkPos =
-            WorldDataHelper.ChunkPositionFromBlockCoords(this, worldBlockPos);
-
-        foreach (Vector3Int chunkPos in GetRelightChunks(centerChunkPos))
+        foreach (Vector3Int chunkPos in GetChunksInBlockRadius(worldBlockPos, radius))
         {
             if (!worldData.chunkDataDictionary.TryGetValue(chunkPos, out ChunkData data))
                 continue;
@@ -444,6 +543,7 @@ public class World : MonoBehaviour
             data.state = ChunkState.DecoratedReady;
 
             worldData.lightReadyChunks.Remove(chunkPos);
+            worldData.queuedMeshes.Remove(chunkPos);
 
             if (priority)
             {
@@ -466,12 +566,11 @@ public class World : MonoBehaviour
         }
     }
 
-    private void RequestMeshUpdateAround(Vector3Int worldBlockPos)
+    private void RequestMeshUpdateAround(Vector3Int worldBlockPos, bool priority = false)
     {
-        Vector3Int centerChunkPos =
-            WorldDataHelper.ChunkPositionFromBlockCoords(this, worldBlockPos);
+        Vector3Int centerChunkPos = WorldDataHelper.ChunkPositionFromBlockCoords(this, worldBlockPos);
 
-        RequestChunkRender(centerChunkPos, true);
+        RequestChunkRender(centerChunkPos, true, priority);
 
         if (!worldData.chunkDataDictionary.TryGetValue(centerChunkPos, out ChunkData chunkData))
             return;
@@ -480,22 +579,22 @@ public class World : MonoBehaviour
             Chunk.GetBlockInChunkCoordinates(chunkData, worldBlockPos);
 
         if (localPos.x == 0)
-            RequestChunkRender(centerChunkPos + new Vector3Int(-chunkSize, 0, 0), true);
+            RequestChunkRender(centerChunkPos + new Vector3Int(-chunkSize, 0, 0), true, priority);
 
         if (localPos.x == chunkSize - 1)
-            RequestChunkRender(centerChunkPos + new Vector3Int(chunkSize, 0, 0), true);
+            RequestChunkRender(centerChunkPos + new Vector3Int(chunkSize, 0, 0), true, priority);
 
         if (localPos.y == 0)
-            RequestChunkRender(centerChunkPos + new Vector3Int(0, -chunkSize, 0), true);
+            RequestChunkRender(centerChunkPos + new Vector3Int(0, -chunkHeight, 0), true, priority);
 
-        if (localPos.y == chunkSize - 1)
-            RequestChunkRender(centerChunkPos + new Vector3Int(0, chunkSize, 0), true);
+        if (localPos.y == chunkHeight - 1)
+            RequestChunkRender(centerChunkPos + new Vector3Int(0, chunkHeight, 0), true, priority);
 
         if (localPos.z == 0)
-            RequestChunkRender(centerChunkPos + new Vector3Int(0, 0, -chunkSize), true);
+            RequestChunkRender(centerChunkPos + new Vector3Int(0, 0, -chunkSize), true, priority);
 
         if (localPos.z == chunkSize - 1)
-            RequestChunkRender(centerChunkPos + new Vector3Int(0, 0, chunkSize), true);
+            RequestChunkRender(centerChunkPos + new Vector3Int(0, 0, chunkSize), true, priority);
     }
 
     private void MarkChunkModified(Vector3Int worldBlockPos)
@@ -520,8 +619,21 @@ public class World : MonoBehaviour
         if (!worldData.chunkDataDictionary.ContainsKey(chunkPos))
             return false;
 
-        foreach (Vector3Int neighbourPos in GetDirectNeighbourChunkPositions(chunkPos))
+        Vector3Int[] required =
         {
+        new Vector3Int( chunkSize, 0, 0),
+        new Vector3Int(-chunkSize, 0, 0),
+        new Vector3Int(0, 0,  chunkSize),
+        new Vector3Int(0, 0, -chunkSize),
+
+        // Need chunk above for skylight continuation
+        new Vector3Int(0, chunkHeight, 0),
+    };
+
+        foreach (Vector3Int offset in required)
+        {
+            Vector3Int neighbourPos = chunkPos + offset;
+
             if (neighbourPos.y > MaxChunkHeightPosition())
                 continue;
 
@@ -585,89 +697,81 @@ public class World : MonoBehaviour
 
     private List<Vector3Int> GetDirectNeighbourChunkPositions(Vector3Int chunkPos)
     {
-        int size = chunkSize;
-
         return new List<Vector3Int>
         {
-            chunkPos + new Vector3Int( size, 0, 0),
-            chunkPos + new Vector3Int(-size, 0, 0),
+            chunkPos + new Vector3Int( chunkSize, 0, 0),
+            chunkPos + new Vector3Int(-chunkSize, 0, 0),
 
-            chunkPos + new Vector3Int(0,  size, 0),
-            chunkPos + new Vector3Int(0, -size, 0),
+            chunkPos + new Vector3Int(0,  chunkHeight, 0),
+            chunkPos + new Vector3Int(0, -chunkHeight, 0),
 
-            chunkPos + new Vector3Int(0, 0,  size),
-            chunkPos + new Vector3Int(0, 0, -size),
+            chunkPos + new Vector3Int(0, 0,  chunkSize),
+            chunkPos + new Vector3Int(0, 0, -chunkSize),
         };
     }
 
-    private IEnumerable<Vector3Int> GetRelightChunks(Vector3Int centerChunkPos)
+    private IEnumerable<Vector3Int> GetRelightChunks(Vector3Int centerChunkPos, Vector3Int worldBlockPos)
     {
         yield return centerChunkPos;
 
-        int size = chunkSize;
+        if (!worldData.chunkDataDictionary.TryGetValue(centerChunkPos, out ChunkData chunkData))
+            yield break;
 
-        yield return centerChunkPos + new Vector3Int(size, 0, 0);
-        yield return centerChunkPos + new Vector3Int(-size, 0, 0);
-        yield return centerChunkPos + new Vector3Int(0, size, 0);
-        yield return centerChunkPos + new Vector3Int(0, -size, 0);
-        yield return centerChunkPos + new Vector3Int(0, 0, size);
-        yield return centerChunkPos + new Vector3Int(0, 0, -size);
+        Vector3Int localPos = Chunk.GetBlockInChunkCoordinates(chunkData, worldBlockPos);
+
+        if (localPos.x == 0)
+            yield return centerChunkPos + new Vector3Int(-chunkSize, 0, 0);
+
+        if (localPos.x == chunkSize - 1)
+            yield return centerChunkPos + new Vector3Int(chunkSize, 0, 0);
+
+        if (localPos.y == 0)
+            yield return centerChunkPos + new Vector3Int(0, -chunkHeight, 0);
+
+        if (localPos.y == chunkHeight - 1)
+            yield return centerChunkPos + new Vector3Int(0, chunkHeight, 0);
+
+        if (localPos.z == 0)
+            yield return centerChunkPos + new Vector3Int(0, 0, -chunkSize);
+
+        if (localPos.z == chunkSize - 1)
+            yield return centerChunkPos + new Vector3Int(0, 0, chunkSize);
     }
 
     private bool BlockChangeNeedsRelight(Vector3Int pos, BlockType oldBlock, BlockType newBlock)
     {
-        if (BlocksSkyCompletely(oldBlock) != BlocksSkyCompletely(newBlock))
+        // Torch / glowing blocks
+        if (BlockDataManager.GetBlockEmission(oldBlock) > 0 || BlockDataManager.GetBlockEmission(newBlock) > 0)
             return true;
 
-        if (oldBlock == BlockType.Water || newBlock == BlockType.Water)
+        // Transparent blocks affect light passing through them
+        if (IsLightTransparentSpecial(oldBlock) || IsLightTransparentSpecial(newBlock))
             return true;
 
-        if (WorldDataHelper.GetLight(this, pos) > 0)
-            return true;
+        bool oldBlocksLight = BlocksSkyCompletely(oldBlock);
+        bool newBlocksLight = BlocksSkyCompletely(newBlock);
 
-        Vector3Int[] dirs =
+        if (oldBlocksLight != newBlocksLight)
         {
-        Vector3Int.up,
-        Vector3Int.down,
-        Vector3Int.left,
-        Vector3Int.right,
-        Vector3Int.forward,
-        Vector3Int.back
-    };
-
-        foreach (Vector3Int dir in dirs)
-        {
-            if (WorldDataHelper.GetLight(this, pos + dir) > 0)
+            // Surface / direct skylight column changed
+            if (pos.y >= GetLightHeight(pos.x, pos.z) - 1)
                 return true;
+
+            // Existing light nearby
+            if (WorldDataHelper.GetLight(this, pos) > 0)
+                return true;
+
+            foreach (Vector3Int dir in directions)
+            {
+                if (WorldDataHelper.GetLight(this, pos + dir) > 0)
+                    return true;
+            }
+
+            // Completely dark underground block: mesh update only
+            return false;
         }
 
         return false;
-    }
-
-    private List<Vector3Int> GetNearbyChunkPositions(Vector3Int centerChunkPos, int radius)
-    {
-        List<Vector3Int> result = new List<Vector3Int>();
-
-        int size = chunkSize;
-
-        for (int x = -radius; x <= radius; x++)
-        {
-            for (int y = -radius; y <= radius; y++)
-            {
-                for (int z = -radius; z <= radius; z++)
-                {
-                    Vector3Int pos = centerChunkPos + new Vector3Int(
-                        x * size,
-                        y * size,
-                        z * size
-                    );
-
-                    result.Add(pos);
-                }
-            }
-        }
-
-        return result;
     }
 
     public void UpdateLightHeight(Vector3Int worldPos, BlockType blockType)
@@ -687,7 +791,7 @@ public class World : MonoBehaviour
     {
         Vector2Int key = new Vector2Int(worldX, worldZ);
 
-        for (int y = MaxChunkHeightPosition() + chunkSize - 1; y >= MinChunkHeightPosition(); y--)
+        for (int y = MaxChunkHeightPosition() + chunkHeight - 1; y >= MinChunkHeightPosition(); y--)
         {
             BlockType block = WorldDataHelper.GetBlock(this, new Vector3Int(worldX, y, worldZ));
 
@@ -712,6 +816,9 @@ public class World : MonoBehaviour
         if (blockType == BlockType.Forest_Tree_Leaf || blockType == BlockType.Jungle_Tree_Leaf)
             return false;
 
+        if (blockType == BlockType.Torch)
+            return false;
+
         if (blockType == BlockType.Nothing)
             return true;
 
@@ -723,6 +830,8 @@ public class World : MonoBehaviour
         if (worldData.chunkDictionary.TryGetValue(position, out ChunkRenderer existingRenderer))
         {
             existingRenderer.ApplyMeshData(meshData);
+            existingRenderer.CreateBlockEntities(chunkData);
+
             worldData.queuedMeshes.Remove(position);
             return;
         }
@@ -734,12 +843,13 @@ public class World : MonoBehaviour
 
         chunkRenderer.CreateStorages(chunkData);
         chunkRenderer.CreateCraftingStations(chunkData);
+        chunkRenderer.CreateBlockEntities(chunkData);
     }
 
-    private WorldGenerationData GetPositionsThatPlayerSees(Vector3Int playerChunkPosition)
+    private WorldGenerationData GetPositionsThatPlayerSees(Vector3Int playerChunkPosition, int playerY)
     {
-        List<Vector3Int> allChunkPositionsNeeded = WorldDataHelper.GetChunkPositionsAroundPlayer(this, playerChunkPosition);
-        List<Vector3Int> allChunkDataPositionsNeeded = WorldDataHelper.GetDataPositionsAroundPlayer(this, playerChunkPosition);
+        List<Vector3Int> allChunkPositionsNeeded = WorldDataHelper.GetChunkPositionsToCreate(this, playerChunkPosition, playerY);
+        List<Vector3Int> allChunkDataPositionsNeeded = WorldDataHelper.GetChunkDataPositionsToCreate(this, playerChunkPosition, playerY);
 
         HashSet<Vector3Int> chunkPositionsNeededSet = new HashSet<Vector3Int> (allChunkPositionsNeeded);
         HashSet<Vector3Int> chunkDataPositionsNeededSet = new HashSet<Vector3Int>(allChunkDataPositionsNeeded);
@@ -752,24 +862,7 @@ public class World : MonoBehaviour
 
         WorldGenerationData data = new WorldGenerationData
         {
-            chunkPositionsToCreate = chunkPositionsToCreate,
-            chunkDataPositionsToCreate = chunkDataPositionsToCreate,
-            chunkPositionsToRemove = chunkPositionsToRemove,
-            chunkDataPositionsToRemove = chunkDataPositionsToRemove,
-        };
-        return data;
-    }
-
-    private WorldGenerationData GetPositionsThatPlayerSees(Vector3Int playerChunkPosition, Vector3Int delta)
-    {
-        List<Vector3Int> chunkPositionsToCreate = WorldDataHelper.GetChunkPositionsToCreate(this, playerChunkPosition, delta);
-        List<Vector3Int> chunkDataPositionsToCreate = WorldDataHelper.GetChunkDataPositionsToCreate(this, playerChunkPosition, delta);
-
-        List<Vector3Int> chunkPositionsToRemove = WorldDataHelper.GetChunkPositionsToRemove(this, playerChunkPosition, delta);
-        List<Vector3Int> chunkDataPositionsToRemove = WorldDataHelper.GetChunkDataPositionsToRemove(this, playerChunkPosition, delta);
-
-        WorldGenerationData data = new WorldGenerationData
-        {
+            allChunkPositionsNeeded = allChunkPositionsNeeded,
             chunkPositionsToCreate = chunkPositionsToCreate,
             chunkDataPositionsToCreate = chunkDataPositionsToCreate,
             chunkPositionsToRemove = chunkPositionsToRemove,
@@ -829,16 +922,16 @@ public class World : MonoBehaviour
 
     #region Player modifies block
 
-    public bool RemoveBlock(RaycastHit hit)
+    public bool RemoveBlock(Vector3Int pos)
     {
-        Vector3Int pos = GetRemoveBlockPos(hit);
-
         BlockType oldBlock = WorldDataHelper.GetBlock(this, pos);
 
         if (oldBlock == BlockType.Air || oldBlock == BlockType.Nothing)
             return false;
 
         WorldDataHelper.SetBlock(this, pos, BlockType.Air);
+
+        InitializeLightForNewAirBlock(pos);
 
         MarkChunkModified(pos);
 
@@ -854,22 +947,25 @@ public class World : MonoBehaviour
                 needsRelight = true;
             }
         }
+        RequestMeshUpdateAround(pos, true);
 
         if (needsRelight)
         {
-            RequestRelightAround(pos, true);
-        }
-        else
-        {
-            RequestMeshUpdateAround(pos);
+            int radius = GetRelightRadius(pos, oldBlock, BlockType.Air);
+            RequestRelightAround(pos, true, GetRelightRadius(pos, oldBlock, BlockType.Air));
         }
 
         return true;
     }
 
+    public bool RemoveBlock(RaycastHit hit)
+    {
+        return RemoveBlock(GetBlockPos(hit));
+    }
+
     public bool PlaceBlock(RaycastHit hit, BlockType newBlock)
     {
-        Vector3Int pos = GetPlaceBlockPos(hit);
+        Vector3Int pos = GetBlockPos(hit) + Vector3Int.RoundToInt(hit.normal);
 
         BlockType oldBlock = WorldDataHelper.GetBlock(this, pos);
 
@@ -887,18 +983,121 @@ public class World : MonoBehaviour
             UpdateLightHeight(pos, newBlock);
             needsRelight = true;
         }
+        RequestMeshUpdateAround(pos, true);
 
         if (needsRelight)
         {
-            RequestRelightAround(pos, true);
-        }
-        else
-        {
-            RequestMeshUpdateAround(pos);
+            int radius = GetRelightRadius(pos, oldBlock, newBlock);
+            RequestRelightAround(pos, true, radius);
         }
 
         return true;
     }
+
+    private void InitializeLightForNewAirBlock(Vector3Int pos)
+    {
+        byte bestSkyLight = 0;
+        byte bestBlockLight = 0;
+
+        Vector3Int[] dirs =
+        {
+            Vector3Int.up,
+            Vector3Int.down,
+            Vector3Int.left,
+            Vector3Int.right,
+            Vector3Int.forward,
+            Vector3Int.back
+        };
+
+        foreach (Vector3Int dir in dirs)
+        {
+            Vector3Int neighbourPos = pos + dir;
+
+            byte neighbourSky = WorldDataHelper.GetSkyLight(this, neighbourPos);
+            byte neighbourBlock = WorldDataHelper.GetBlockLight(this, neighbourPos);
+
+            if (neighbourSky > 1)
+                bestSkyLight = (byte)Mathf.Max(bestSkyLight, neighbourSky - 1);
+
+            if (neighbourBlock > 1)
+                bestBlockLight = (byte)Mathf.Max(bestBlockLight, neighbourBlock - 1);
+        }
+
+        // Special case: if opened directly to sky
+        if (pos.y > GetLightHeight(pos.x, pos.z))
+        {
+            bestSkyLight = 15;
+        }
+
+        WorldDataHelper.SetSkyLight(this, pos, bestSkyLight);
+        WorldDataHelper.SetBlockLight(this, pos, bestBlockLight);
+    }
+
+    private static readonly Vector3Int[] directions =
+    {
+        Vector3Int.up,
+        Vector3Int.down,
+        Vector3Int.left,
+        Vector3Int.right,
+        Vector3Int.forward,
+        Vector3Int.back
+    };
+
+    private bool IsLightTransparentSpecial(BlockType blockType)
+    {
+        return blockType == BlockType.Water ||
+               blockType == BlockType.Forest_Tree_Leaf ||
+               blockType == BlockType.Jungle_Tree_Leaf;
+    }
+
+    private int GetRelightRadius(Vector3Int pos, BlockType oldBlock, BlockType newBlock)
+    {
+        int emission = Mathf.Max(
+            BlockDataManager.GetBlockEmission(oldBlock),
+            BlockDataManager.GetBlockEmission(newBlock));
+
+        if (emission > 0)
+            return emission + 1;
+
+        if (WorldDataHelper.GetLight(this, pos) > 0)
+            return 15;
+
+        foreach (Vector3Int dir in directions)
+        {
+            if (WorldDataHelper.GetLight(this, pos + dir) > 0)
+                return 15;
+        }
+
+        return 1;
+    }
+
+    private IEnumerable<Vector3Int> GetChunksInBlockRadius(Vector3Int centerBlockPos, int radius)
+    {
+        Vector3Int minChunk =
+            WorldDataHelper.ChunkPositionFromBlockCoords(
+                this,
+                centerBlockPos - new Vector3Int(radius, radius, radius));
+
+        Vector3Int maxChunk =
+            WorldDataHelper.ChunkPositionFromBlockCoords(
+                this,
+                centerBlockPos + new Vector3Int(radius, radius, radius));
+
+        for (int x = minChunk.x; x <= maxChunk.x; x += chunkSize)
+        {
+            for (int y = minChunk.y; y <= maxChunk.y; y += chunkHeight)
+            {
+                if (y < MinChunkHeightPosition() || y > MaxChunkHeightPosition())
+                    continue;
+
+                for (int z = minChunk.z; z <= maxChunk.z; z += chunkSize)
+                {
+                    yield return new Vector3Int(x, y, z);
+                }
+            }
+        }
+    }
+
     #endregion
 
     #region Storage
@@ -993,18 +1192,6 @@ public class World : MonoBehaviour
         return GetBlockFromChunkCoordinates(pos.x, pos.y, pos.z);
     }
 
-    private Vector3Int GetRemoveBlockPos(RaycastHit hit)
-    {
-        Vector3 pointInsideBlock = hit.point - hit.normal * 0.01f;
-        return Vector3Int.FloorToInt(pointInsideBlock);
-    }
-
-    private Vector3Int GetPlaceBlockPos(RaycastHit hit)
-    {
-        Vector3 pointOutsideBlock = hit.point + hit.normal * 0.01f;
-        return Vector3Int.FloorToInt(pointOutsideBlock);
-    }
-
     private Vector3Int GetBlockPos(RaycastHit hit)
     {
         Vector3 pos = new Vector3
@@ -1028,12 +1215,12 @@ public class World : MonoBehaviour
 
     public int MaxChunkHeightPosition()
     {
-        return (surfaceChunkSize - 1) * chunkSize;
+        return (surfaceChunkSize - 1) * chunkHeight;
     }
 
     public int MinChunkHeightPosition()
     {
-        return -(worldHorizontalChunkSize - surfaceChunkSize) * chunkSize;
+        return -(worldVerticalChunkSize - surfaceChunkSize) * chunkHeight;
     }
 
     public static void AddMob(Transform mob)
@@ -1116,6 +1303,7 @@ public class World : MonoBehaviour
 
 public struct WorldGenerationData
 {
+    public List<Vector3Int> allChunkPositionsNeeded;
     public List<Vector3Int> chunkPositionsToCreate;
     public List<Vector3Int> chunkDataPositionsToCreate;
 
@@ -1126,9 +1314,11 @@ public struct WorldGenerationData
 public class WorldData
 {
     //Main thread
-    public Dictionary<Vector3Int, ChunkData> chunkDataDictionary;
+    public ConcurrentDictionary<Vector3Int, ChunkData> chunkDataDictionary;
     public Dictionary<Vector3Int, ChunkRenderer> chunkDictionary;
     public Dictionary<Vector2Int, int> lightHeightMap;
+
+    public ConcurrentDictionary<Vector3Int, List<PendingBlock>> pendingTreeBlocks;
 
 
     //ChunkData
@@ -1141,7 +1331,7 @@ public class WorldData
     public HashSet<Vector3Int> queuedChunkData;
     public HashSet<Vector3Int> currentRenderChunks;
     public HashSet<Vector3Int> queuedMeshes;
-
+    public ConcurrentQueue<ChunkData> priorityMeshQueue;
 
     //Light
     public ConcurrentQueue<ChunkData> lightingQueue;
@@ -1151,4 +1341,16 @@ public class WorldData
     public HashSet<Vector3Int> queuedLighting;
     public HashSet<Vector3Int> queuedPriorityLighting;
     public HashSet<Vector3Int> lightReadyChunks;
+}
+
+public class PendingBlock
+{
+    public Vector3Int worldPosition;
+    public BlockType blockType;
+
+    public PendingBlock(Vector3Int worldPosition, BlockType blockType)
+    {
+        this.worldPosition = worldPosition;
+        this.blockType = blockType;
+    }
 }

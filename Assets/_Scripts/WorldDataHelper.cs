@@ -9,74 +9,69 @@ public static class WorldDataHelper
         return new Vector3Int
         {
             x = Mathf.FloorToInt(worldPosition.x / (float)world.chunkSize) * world.chunkSize,
-            y = Mathf.FloorToInt(worldPosition.y / (float)world.chunkSize) * world.chunkSize,
+            y = Mathf.FloorToInt(worldPosition.y / (float)world.chunkHeight) * world.chunkHeight,
             z = Mathf.FloorToInt(worldPosition.z / (float)world.chunkSize) * world.chunkSize,
         };
     }
 
-    public static List<Vector3Int> GetChunkPositionsAroundPlayer(World world, Vector3Int playerChunkPosition)
+    public static List<Vector3Int> GetChunkPositionsToCreate(World world, Vector3Int playerChunkPos, int playerBlockY)
     {
-        int startX = playerChunkPosition.x - (world.chunkRenderDistanceHorizontal) * world.chunkSize;
-        int startZ = playerChunkPosition.z - (world.chunkRenderDistanceHorizontal) * world.chunkSize;
-        
-        int endX = playerChunkPosition.x + (world.chunkRenderDistanceHorizontal) * world.chunkSize;
-        int endZ = playerChunkPosition.z + (world.chunkRenderDistanceHorizontal) * world.chunkSize;
+        List<Vector3Int> positions = new List<Vector3Int>();
 
-        List<Vector3Int> chunkPositionToCreate = new List<Vector3Int>();
-        for (int x = startX; x <= endX; x += world.chunkSize)
-        {
-            for (int z = startZ; z <= endZ; z += world.chunkSize)
-            {
-                chunkPositionToCreate.Add(new Vector3Int(x, 0, z));
-                if (Mathf.Abs(playerChunkPosition.x - x) <= (world.chunkRenderDistanceVertical) * world.chunkSize
-                    && Mathf.Abs(playerChunkPosition.z - z) <= (world.chunkRenderDistanceVertical) * world.chunkSize)
-                {
-                    int startY = world.MaxChunkHeightPosition();
-                    int endY = playerChunkPosition.y - (world.chunkRenderDistanceVertical) * world.chunkSize;
-                    endY = Mathf.Max(endY, world.MinChunkHeightPosition());
-                    for (int y = startY; y >= endY; y -= world.chunkSize)
-                    {
-                        if (y != 0)
-                            chunkPositionToCreate.Add(new Vector3Int(x, y, z));
-                    }
-                }
-            }
-        }
+        int localY = playerBlockY - playerChunkPos.y;
 
-        return chunkPositionToCreate;
+        bool nearTop = localY >= world.chunkHeight - world.verticalChunkEdgeRenderThreshold;
+        bool nearBottom = localY < world.verticalChunkEdgeRenderThreshold;
+
+        AddLayerPositions(world, positions, playerChunkPos.y, world.chunkRenderDistance, playerChunkPos);
+
+        int aboveDistance = nearTop ? 2 : world.adjacentVerticalLayerRenderDistance;
+        int belowDistance = nearBottom ? 2 : world.adjacentVerticalLayerRenderDistance;
+
+        AddLayerPositions(world, positions, playerChunkPos.y + world.chunkHeight, aboveDistance, playerChunkPos);
+
+        AddLayerPositions(world, positions, playerChunkPos.y - world.chunkHeight, belowDistance, playerChunkPos);
+
+        return positions;
     }
 
-    public static List<Vector3Int> GetDataPositionsAroundPlayer(World world, Vector3Int playerChunkPosition)
+    public static List<Vector3Int> GetChunkDataPositionsToCreate(World world, Vector3Int playerChunkPos, int playerBlockY)
     {
-        int startX = playerChunkPosition.x - (world.chunkRenderDistanceHorizontal + 1) * world.chunkSize;
-        int startZ = playerChunkPosition.z - (world.chunkRenderDistanceHorizontal + 1) * world.chunkSize;
+        List<Vector3Int> positions = new List<Vector3Int>();
 
-        int endX = playerChunkPosition.x + (world.chunkRenderDistanceHorizontal + 1) * world.chunkSize;
-        int endZ = playerChunkPosition.z + (world.chunkRenderDistanceHorizontal + 1) * world.chunkSize;
+        int localY = playerBlockY - playerChunkPos.y;
 
-        List<Vector3Int> chunkDataPositionToCreate = new List<Vector3Int>();
-        for (int x = startX; x <= endX; x += world.chunkSize)
+        bool nearTop = localY >= world.chunkHeight - world.verticalChunkEdgeRenderThreshold;
+        bool nearBottom = localY < world.verticalChunkEdgeRenderThreshold;
+
+        AddLayerPositions(world, positions, playerChunkPos.y, world.chunkRenderDistance + 1, playerChunkPos);
+
+        int aboveDistance = nearTop ? 3 : world.adjacentVerticalLayerRenderDistance + 1;
+        int belowDistance = nearBottom ? 3 : world.adjacentVerticalLayerRenderDistance + 1;
+
+        AddLayerPositions(world, positions, playerChunkPos.y + world.chunkHeight, aboveDistance, playerChunkPos);
+
+        AddLayerPositions(world, positions, playerChunkPos.y - world.chunkHeight, belowDistance, playerChunkPos);
+
+        return positions;
+    }
+
+    private static void AddLayerPositions(World world, List<Vector3Int> positions, int layerY, int radius, Vector3Int playerChunkPos)
+    {
+        if (layerY > world.MaxChunkHeightPosition())
+            return;
+
+        if (layerY < world.MinChunkHeightPosition())
+            return;
+
+        for (int x = -radius; x <= radius; x++)
         {
-            for (int z = startZ; z <= endZ; z += world.chunkSize)
+            for (int z = -radius; z <= radius; z++)
             {
-                chunkDataPositionToCreate.Add(new Vector3Int(x, 0, z));
-                if (Mathf.Abs(playerChunkPosition.x - x) <= (world.chunkRenderDistanceVertical + 1) * world.chunkSize
-                    && Mathf.Abs(playerChunkPosition.z - z) <= (world.chunkRenderDistanceVertical + 1) * world.chunkSize)
-                {
-                    int endY = playerChunkPosition.y - (world.chunkRenderDistanceVertical + 1) * world.chunkSize;
-                    endY = Mathf.Max(world.MinChunkHeightPosition(), endY);
-                    for (int y = world.MaxChunkHeightPosition(); y >= endY; y -= world.chunkSize)
-                    {
-                        if (y != 0)
-                        {
-                            chunkDataPositionToCreate.Add(new Vector3Int(x, y, z));
-                        }
-                    }
-                }
+                Vector3Int pos = new Vector3Int(playerChunkPos.x + x * world.chunkSize, layerY, playerChunkPos.z + z * world.chunkSize);
+                positions.Add(pos);
             }
         }
-
-        return chunkDataPositionToCreate;
     }
 
     public static List<Vector3Int> SelectDataPositionsToCreate(WorldData worldData, List<Vector3Int> allChunkDataPositionsNeeded, Vector3Int playerPosition)
@@ -135,303 +130,6 @@ public static class WorldDataHelper
             .ToList();
     }
 
-    #region New Increamental Data Load
-    public static List<Vector3Int> GetChunkPositionsToCreate(World world, Vector3Int playerPosition, Vector3Int delta)
-    {
-        HashSet<Vector3Int> positions = new HashSet<Vector3Int>();
-
-        int chunkSize = world.chunkSize;
-        int horizontal = world.chunkRenderDistanceHorizontal;
-        int vertical = world.chunkRenderDistanceVertical;
-
-        // RIGHT
-        if (delta.x > 0)
-        {
-            int x = playerPosition.x + horizontal * chunkSize;
-
-            for (int z = playerPosition.z - horizontal * chunkSize; z <= playerPosition.z + horizontal * chunkSize; z += chunkSize)
-            {
-                AddChunkColumn(world, positions, x, z, playerPosition.y, vertical);
-            }
-        }
-
-        // LEFT
-        else if (delta.x < 0)
-        {
-            int x = playerPosition.x - horizontal * chunkSize;
-
-            for (int z = playerPosition.z - horizontal * chunkSize; z <= playerPosition.z + horizontal * chunkSize; z += chunkSize)
-            {
-                AddChunkColumn(world, positions, x, z, playerPosition.y, vertical);
-            }
-        }
-
-        // FORWARD
-        if (delta.z > 0)
-        {
-            int z = playerPosition.z + horizontal * chunkSize;
-
-            for (int x = playerPosition.x - horizontal * chunkSize; x <= playerPosition.x + horizontal * chunkSize; x += chunkSize)
-            {
-                AddChunkColumn(world, positions, x, z, playerPosition.y, vertical);
-            }
-        }
-
-        // BACKWARD
-        else if (delta.z < 0)
-        {
-            int z = playerPosition.z - horizontal * chunkSize;
-
-            for (int x = playerPosition.x - horizontal * chunkSize; x <= playerPosition.x + horizontal * chunkSize; x += chunkSize)
-            {
-                AddChunkColumn(world, positions, x, z, playerPosition.y, vertical);
-            }
-        }
-
-        return positions.ToList()
-            .OrderBy(pos => {
-                int dx = pos.x - playerPosition.x;
-                int dz = pos.z - playerPosition.z;
-                return dx * dx + dz * dz;
-            })
-            .ThenByDescending(pos => pos.y)
-            .ToList();
-    }
-
-    public static List<Vector3Int> GetChunkDataPositionsToCreate(World world, Vector3Int playerPosition, Vector3Int delta)
-    {
-        HashSet<Vector3Int> positions = new HashSet<Vector3Int>();
-
-        int chunkSize = world.chunkSize;
-        int horizontal = world.chunkRenderDistanceHorizontal + 1;
-        int vertical = world.chunkRenderDistanceVertical + 1;
-
-        // RIGHT
-        if (delta.x > 0)
-        {
-            int x = playerPosition.x + horizontal * chunkSize;
-
-            for (int z = playerPosition.z - horizontal * chunkSize; z <= playerPosition.z + horizontal * chunkSize; z += chunkSize)
-            {
-                AddChunkColumn(world, positions, x, z, playerPosition.y, vertical);
-            }
-        }
-
-        // LEFT
-        else if (delta.x < 0)
-        {
-            int x = playerPosition.x - horizontal * chunkSize;
-
-            for (int z = playerPosition.z - horizontal * chunkSize; z <= playerPosition.z + horizontal * chunkSize; z += chunkSize)
-            {
-                AddChunkColumn(world, positions, x, z, playerPosition.y, vertical);
-            }
-        }
-
-        // FORWARD
-        if (delta.z > 0)
-        {
-            int z = playerPosition.z + horizontal * chunkSize;
-
-            for (int x = playerPosition.x - horizontal * chunkSize; x <= playerPosition.x + horizontal * chunkSize; x += chunkSize)
-            {
-                AddChunkColumn(world, positions, x, z, playerPosition.y, vertical);
-            }
-        }
-
-        // BACKWARD
-        else if (delta.z < 0)
-        {
-            int z = playerPosition.z - horizontal * chunkSize;
-
-            for (int x = playerPosition.x - horizontal * chunkSize; x <= playerPosition.x + horizontal * chunkSize; x += chunkSize)
-            {
-                AddChunkColumn(world, positions, x, z, playerPosition.y, vertical);
-            }
-        }
-
-        return positions.ToList()
-            .OrderBy(pos => {
-                int dx = pos.x - playerPosition.x;
-                int dz = pos.z - playerPosition.z;
-                return dx * dx + dz * dz;
-            })
-            .ThenByDescending(pos => pos.y)
-            .ToList();
-    }
-
-    private static void AddChunkColumn(World world, HashSet<Vector3Int> positions, int x, int z, int playerY, int verticalRenderDistance)
-    {
-        int chunkSize = world.chunkSize;
-
-        bool underground = playerY < 0;
-
-        // surface
-        if (!underground)
-        {
-            positions.Add(new Vector3Int(x, 0, z));
-            int startY = world.MaxChunkHeightPosition();
-            int endY = -verticalRenderDistance * chunkSize;
-
-            for (int y = startY; y >= endY; y -= chunkSize)
-            {
-                positions.Add(new Vector3Int(x, y, z));
-            }
-        }
-
-        // underground
-        else
-        {
-            int startY = playerY + verticalRenderDistance * chunkSize;
-            int endY = playerY - verticalRenderDistance * chunkSize;
-
-            startY = Mathf.Min(startY, world.MaxChunkHeightPosition());
-            endY = Mathf.Max(endY, world.MinChunkHeightPosition());
-
-            for (int y = startY; y >= endY; y -= chunkSize)
-            {
-                Vector3Int pos = new Vector3Int(x, y, z);
-
-                positions.Add(pos);
-            }
-        }
-    }
-
-    public static List<Vector3Int> GetChunkPositionsToRemove(World world, Vector3Int playerPosition, Vector3Int delta)
-    {
-        HashSet<Vector3Int> positions = new HashSet<Vector3Int>();
-
-        int chunkSize = world.chunkSize;
-
-        int horizontal = world.chunkRenderDistanceHorizontal;
-
-        int vertical = world.chunkRenderDistanceVertical;
-
-        // RIGHT
-        if (delta.x > 0)
-        {
-            int x = playerPosition.x - (horizontal + 1) * chunkSize;
-
-            for (int z = playerPosition.z - horizontal * chunkSize; z <= playerPosition.z + horizontal * chunkSize; z += chunkSize)
-            {
-                RemoveChunkColumn(world, positions, x, z, playerPosition.y, vertical);
-            }
-        }
-
-        // LEFT
-        else if (delta.x < 0)
-        {
-            int x = playerPosition.x + (horizontal + 1) * chunkSize;
-
-            for (int z = playerPosition.z - horizontal * chunkSize; z <= playerPosition.z + horizontal * chunkSize; z += chunkSize)
-            {
-                RemoveChunkColumn(world, positions, x, z, playerPosition.y, vertical);
-            }
-        }
-
-        // FORWARD
-        if (delta.z > 0)
-        {
-            int z = playerPosition.z - (horizontal + 1) * chunkSize;
-
-            for (int x = playerPosition.x - horizontal * chunkSize; x <= playerPosition.x + horizontal * chunkSize; x += chunkSize)
-            {
-                RemoveChunkColumn(world, positions, x, z, playerPosition.y, vertical);
-            }
-        }
-
-        // BACKWARD
-        else if (delta.z < 0)
-        {
-            int z = playerPosition.z + (horizontal + 1) * chunkSize;
-
-            for (int x = playerPosition.x - horizontal * chunkSize; x <= playerPosition.x + horizontal * chunkSize; x += chunkSize)
-            {
-                RemoveChunkColumn(world, positions, x, z, playerPosition.y, vertical);
-            }
-        }
-
-        return positions.ToList()
-            .OrderBy(pos => {
-                int dx = pos.x - playerPosition.x;
-                int dz = pos.z - playerPosition.z;
-                return dx * dx + dz * dz;
-            })
-            .ThenByDescending(pos => pos.y)
-            .ToList();
-    }
-
-    public static List<Vector3Int> GetChunkDataPositionsToRemove(World world, Vector3Int playerPosition, Vector3Int delta)
-    {
-        HashSet<Vector3Int> positions = new HashSet<Vector3Int>();
-
-        int chunkSize = world.chunkSize;
-
-        int horizontal = world.chunkRenderDistanceHorizontal + 1;
-
-        int vertical = world.chunkRenderDistanceVertical + 1;
-
-        // RIGHT
-        if (delta.x > 0)
-        {
-            int x = playerPosition.x - (horizontal + 1) * chunkSize;
-
-            for (int z = playerPosition.z - horizontal * chunkSize; z <= playerPosition.z + horizontal * chunkSize; z += chunkSize)
-            {
-                RemoveChunkColumn(world, positions, x, z, playerPosition.y, vertical);
-            }
-        }
-
-        // LEFT
-        else if (delta.x < 0)
-        {
-            int x = playerPosition.x + (horizontal + 1) * chunkSize;
-
-            for (int z = playerPosition.z - horizontal * chunkSize; z <= playerPosition.z + horizontal * chunkSize; z += chunkSize)
-            {
-                RemoveChunkColumn(world, positions, x, z, playerPosition.y, vertical);
-            }
-        }
-
-        // FORWARD
-        if (delta.z > 0)
-        {
-            int z = playerPosition.z - (horizontal + 1) * chunkSize;
-
-            for (int x = playerPosition.x - horizontal * chunkSize; x <= playerPosition.x + horizontal * chunkSize; x += chunkSize)
-            {
-                RemoveChunkColumn(world, positions, x, z, playerPosition.y, vertical);
-            }
-        }
-
-        // BACKWARD
-        else if (delta.z < 0)
-        {
-            int z = playerPosition.z + (horizontal + 1) * chunkSize;
-
-            for (int x = playerPosition.x - horizontal * chunkSize; x <= playerPosition.x + horizontal * chunkSize; x += chunkSize)
-            {
-                RemoveChunkColumn(world, positions, x, z, playerPosition.y, vertical);
-            }
-        }
-
-        return positions.ToList()
-            .OrderBy(pos => {
-                int dx = pos.x - playerPosition.x;
-                int dz = pos.z - playerPosition.z;
-                return dx * dx + dz * dz;
-            })
-            .ThenByDescending(pos => pos.y)
-            .ToList();
-    }
-
-    private static void RemoveChunkColumn(World world, HashSet<Vector3Int> positions, int x, int z, int playerY, int verticalRenderDistance)
-    {
-        AddChunkColumn(world, positions, x, z, playerY, verticalRenderDistance);
-    }
-
-    #endregion
-
     public static void RemoveChunk(World world, Vector3Int pos)
     {
         ChunkRenderer chunkRenderer = null;
@@ -446,28 +144,31 @@ public static class WorldDataHelper
     {
         if (world.worldData.chunkDataDictionary.TryGetValue(pos, out ChunkData chunkData))
         {
-            if (chunkData.modifiedByPlayer == true)
+            if (chunkData.modifiedByPlayer)
             {
                 WorldDataSaveSystem.Save(world.worldName, chunkData);
             }
 
-            world.worldData.chunkDataDictionary.Remove(pos);
+            world.worldData.chunkDataDictionary.TryRemove(pos, out _);
         }
 
         world.worldData.queuedChunkData.Remove(pos);
         world.worldData.queuedMeshes.Remove(pos);
         world.worldData.queuedLighting.Remove(pos);
+        world.worldData.queuedPriorityLighting.Remove(pos);
         world.worldData.lightReadyChunks.Remove(pos);
     }
 
     public static void SetBlock(World worldReference, Vector3Int worldBlockPosition, BlockType blockType)
     {
         ChunkData chunkData = GetChunkData(worldReference, worldBlockPosition);
-        if (chunkData != null)
-        {
-            Vector3Int localPosition = Chunk.GetBlockInChunkCoordinates(chunkData, worldBlockPosition);
-            Chunk.SetBlock(chunkData, localPosition, blockType);
-        }
+
+        if (chunkData == null)
+            return;
+
+        Vector3Int localPosition = Chunk.GetBlockInChunkCoordinates(chunkData, worldBlockPosition);
+
+        Chunk.SetBlock(chunkData, localPosition, blockType);
     }
 
     public static void SetSkyLight(World worldReference, Vector3Int worldBlockPosition, byte lightLevel)
@@ -492,12 +193,38 @@ public static class WorldDataHelper
 
     public static BlockType GetBlock(World worldReference, Vector3Int worldBlockPosition)
     {
-        return worldReference.GetBlockFromChunkCoordinates(worldBlockPosition.x, worldBlockPosition.y, worldBlockPosition.z);
+        ChunkData chunkData = GetChunkData(worldReference, worldBlockPosition);
+
+        if (chunkData == null)
+            return BlockType.Nothing;
+
+        Vector3Int localPos = Chunk.GetBlockInChunkCoordinates(chunkData, worldBlockPosition);
+
+        return Chunk.GetBlockFromChunkCoordinates(chunkData, localPos);
     }
 
     public static byte GetSkyLight(World worldReference, Vector3Int worldBlockPosition)
     {
-        return worldReference.GetSkyLightFromChunkCoordinates(worldBlockPosition.x, worldBlockPosition.y, worldBlockPosition.z);
+        ChunkData chunkData = GetChunkData(worldReference, worldBlockPosition);
+
+        if (chunkData == null)
+            return 0;
+
+        Vector3Int localPos = Chunk.GetBlockInChunkCoordinates(chunkData, worldBlockPosition);
+
+        return Chunk.GetSkyLightFromChunkCoordinates(chunkData, localPos);
+    }
+
+    public static byte GetBlockLight(World worldReference, Vector3Int worldBlockPosition)
+    {
+        ChunkData chunkData = GetChunkData(worldReference, worldBlockPosition);
+
+        if (chunkData == null)
+            return 0;
+
+        Vector3Int localPos = Chunk.GetBlockInChunkCoordinates(chunkData, worldBlockPosition);
+
+        return Chunk.GetBlockLightFromChunkCoordinates(chunkData, localPos);
     }
 
     public static byte GetLight(World worldReference, Vector3Int worldBlockPosition)
@@ -506,11 +233,6 @@ public static class WorldDataHelper
         byte blockLight = GetBlockLight(worldReference, worldBlockPosition);
 
         return (byte)Mathf.Max(skyLight, blockLight);
-    }
-
-    public static byte GetBlockLight(World worldReference, Vector3Int worldBlockPosition)
-    {
-        return worldReference.GetBlockLightFromChunkCoordinates(worldBlockPosition.x, worldBlockPosition.y, worldBlockPosition.z);
     }
 
     public static ChunkData GetChunkData(World worldReference, Vector3Int worldBlockPosition)

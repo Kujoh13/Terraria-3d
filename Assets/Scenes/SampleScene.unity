@@ -2024,7 +2024,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   textureData: {fileID: 11400000, guid: 54bcf5f3240b8dd458feed954ddcdb06, type: 2}
-  blockToItemList: {fileID: 11400000, guid: 45e825ba0e68e0841a7737e5d1439289, type: 2}
 --- !u!4 &618029798
 Transform:
   m_ObjectHideFlags: 0
@@ -4871,13 +4870,15 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   chunkSize: 16
+  chunkHeight: 128
   worldHorizontalChunkSize: 80
-  worldVerticalChunkSize: 24
-  surfaceChunkSize: 8
-  underworldChunkSize: 4
-  chunksPerFrame: 8
-  chunkRenderDistanceHorizontal: 8
-  chunkRenderDistanceVertical: 1
+  worldVerticalChunkSize: 3
+  surfaceChunkSize: 1
+  underworldChunkSize: 1
+  chunksPerFrame: 64
+  chunkRenderDistance: 8
+  verticalChunkEdgeRenderThreshold: 24
+  adjacentVerticalLayerRenderDistance: 1
   biomeChunkSize: 5
   worldName: New World
   mapSeedOffset: {x: 0, y: 0}
@@ -4898,7 +4899,7 @@ MonoBehaviour:
           m_StringArgument: 
           m_BoolArgument: 0
         m_CallState: 2
-  mobPrefab: {fileID: 8212565545451974203, guid: 0e3081ec7b067fb4e876e645d0949d5a, type: 3}
+  mobPrefab: {fileID: 8212565545451974203, guid: c5b592e33f639d34ebc2a98ce0ac3ff5, type: 3}
 --- !u!4 &1895579643
 Transform:
   m_ObjectHideFlags: 0

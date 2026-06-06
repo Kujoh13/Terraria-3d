@@ -14,7 +14,12 @@ public static class BlockHelper
 
     public static MeshData GetMeshData (ChunkData chunk, int x, int y, int z, MeshData meshData, BlockType blockType)
     {
-        if (blockType == BlockType.Air || blockType == BlockType.Nothing)
+        if (blockType == BlockType.Air || blockType == BlockType.Nothing || blockType == BlockType.Torch)
+            return meshData;
+
+        var blockData = BlockDataManager.blockTextureDataDictionary[(int)blockType];
+
+        if (blockData.renderAsCube == false)
             return meshData;
 
         foreach (Direction direction in directions)
@@ -58,17 +63,25 @@ public static class BlockHelper
         meshData.uvs.AddRange(FaceUVs(direction, blockType));
 
         Vector3Int currentWorldPos = chunk.worldPosition + new Vector3Int(x, y, z);
+
         Vector3Int worldLightPosition = chunk.worldPosition + neighbourPosition;
 
         byte lightLevel = WorldDataHelper.GetLight(chunk.worldReference, worldLightPosition);
 
-        if (blockType == BlockType.Water)
+        // Transparent blocks should not become black just because the neighbor air has 0.
+        if (blockType == BlockType.Water || blockType == BlockType.Forest_Tree_Leaf || blockType == BlockType.Jungle_Tree_Leaf)
         {
-            byte currentWaterLight = WorldDataHelper.GetLight(chunk.worldReference, currentWorldPos);
-            lightLevel = (byte)Mathf.Max(lightLevel, currentWaterLight);
+            byte currentBlockLight = WorldDataHelper.GetLight(chunk.worldReference, currentWorldPos);
+
+            lightLevel = (byte)Mathf.Max(lightLevel, currentBlockLight);
         }
 
         float light = GetFaceLight(direction) * (lightLevel / 15f);
+
+        // Optional: prevents fully black faces while torch lighting is not finished.
+        float minLight = 0.02f;
+        light = Mathf.Max(light, minLight);
+
         light = Mathf.Clamp01(light);
 
         meshData.AddQuadColors(new Color(light, light, light, 1f));

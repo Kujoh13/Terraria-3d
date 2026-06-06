@@ -245,13 +245,6 @@ public class TerrainGenerator: MonoBehaviour
         return biomeGeneratorsData[0].biomeGenerator;
     }
 
-    private struct BiomeSelectionHelper
-    {
-        /// index in the biomeNoise list
-        public int Index;
-        public float Distance;
-    }
-
     public void GenerateBiomePoints(int biomeChunkSize, int chunkSize, Vector2Int mapSeedOffset)
     {
         int biomeSpacing = biomeChunkSize * chunkSize;

@@ -12,6 +12,8 @@ public class CutTree : ToolBehaviour
             BlockType type = world.GetBlockType(hit);
             if (BlockDataManager.blockTextureDataDictionary[(int)type] != null)
             {
+                if (BlockDataManager.blockTextureDataDictionary[(int)type].item == null)
+                    return;
                 int itemId = BlockDataManager.blockTextureDataDictionary[(int)type].item.id;
                 if (itemId == -1)
                     return;

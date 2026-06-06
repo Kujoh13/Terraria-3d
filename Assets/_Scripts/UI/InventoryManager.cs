@@ -163,7 +163,7 @@ public class InventoryManager : MonoBehaviour
         inventorySlots[2].HardSetSlot(new SlotData(37, 999));
         inventorySlots[3].HardSetSlot(new SlotData(36, 999));
         inventorySlots[4].HardSetSlot(new SlotData(38, 999));
-        inventorySlots[5].HardSetSlot(new SlotData(19, 1));
+        inventorySlots[5].HardSetSlot(new SlotData(39, 999));
         inventorySlots[6].HardSetSlot(new SlotData(20, 1));
         inventorySlots[7].HardSetSlot(new SlotData(21, 999));
         inventorySlots[8].HardSetSlot(new SlotData(22, 1));

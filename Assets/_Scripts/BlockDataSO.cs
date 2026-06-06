@@ -16,6 +16,9 @@ public class TextureData
     public Vector2Int up, down, side;
     public bool isSolid = true;
     public bool generatesCollider = true;
+    public bool renderAsCube = true;
+    public bool createBlockEntity = false;
+    public GameObject entityPrefab;
     public Item item;
 }
 

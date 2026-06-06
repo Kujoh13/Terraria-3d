@@ -31,7 +31,7 @@ public class BiomeGenerator: MonoBehaviour
             groundPosition = terrainSurfaceHeightNoise.Value;
         }
 
-        for (int y = data.worldPosition.y; y < data.worldPosition.y + data.chunkSize; y++)
+        for (int y = data.worldPosition.y; y < data.worldPosition.y + data.chunkHeight; y++)
         {
             startLayerHandler.Handle(data, x, y, z, groundPosition, mapSeedOffset);
         }

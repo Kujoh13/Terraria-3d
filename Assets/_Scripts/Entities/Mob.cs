@@ -1,4 +1,7 @@
+using System;
+using System.Collections.Generic;
 using UnityEngine;
+using Random = UnityEngine.Random;
 
 public abstract class Mob : MonoBehaviour
 {
@@ -11,6 +14,7 @@ public abstract class Mob : MonoBehaviour
     private static int critChance = 0;
     public static Transform player;
     [SerializeField] private Transform model;
+    public List<DropItem> itemsDrops = new List<DropItem>();
 
     protected virtual void Start()
     {
@@ -26,7 +30,7 @@ public abstract class Mob : MonoBehaviour
         }
     }
 
-    public void LookAtPlayer()
+    public virtual void LookAtPlayer()
     {
         Vector3 direction = player.position - transform.position;
         direction.y = 0;
@@ -50,4 +54,24 @@ public abstract class Mob : MonoBehaviour
             }
         }
     }
+    public void DropItems()
+    {
+        foreach (var item in itemsDrops)
+        {
+            bool canDrop = Random.Range(0, 100) < item.percentage;
+            if (canDrop)
+            {
+                ItemDropManager.Instance.CreateItemDrop(item.item.id, Random.Range(item.minDropAmount, item.maxDropAmount + 1), transform.position);
+            }
+        }
+    }
+}
+
+[System.Serializable]
+public class DropItem
+{
+    public Item item;
+    public int minDropAmount = 1;
+    public int maxDropAmount = 1;
+    public int percentage = 100;
 }

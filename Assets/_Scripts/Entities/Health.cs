@@ -3,7 +3,7 @@ using UnityEngine;
 public class Health : MonoBehaviour
 {
     [SerializeField] private int maxHealth;
-    public static float knockbackForce = 10f;
+    public static float knockbackForce = 5f;
     public static float upwardForce = 3f;
     public static float hitCooldown = 0.2f;
     private int currentHealth;
@@ -68,6 +68,7 @@ public class Health : MonoBehaviour
         if (character == null)
         {
             World.RemoveMob(transform);
+            transform.GetComponent<Mob>().DropItems();
         }
     }
 }

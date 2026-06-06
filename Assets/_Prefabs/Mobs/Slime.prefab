@@ -165,7 +165,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5435b9e5e5ea5c46a525d05422348b2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Health
-  maxHealth: 9999
+  maxHealth: 30
 --- !u!65 &-5294682635509226248
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -205,6 +205,11 @@ MonoBehaviour:
   speed: 3
   rb: {fileID: 8808225798301917800}
   model: {fileID: 4294557156883552642}
+  itemsDrops:
+  - item: {fileID: 11400000, guid: 87c730b79ac32a145a19a865ff367706, type: 2}
+    minDropAmount: 1
+    maxDropAmount: 2
+    percentage: 100
   jumpForce: 8
   jumpCooldown: 3
   groundMask:

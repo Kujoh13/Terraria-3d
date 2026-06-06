@@ -19,4 +19,16 @@ public class BlockDataManager : MonoBehaviour
         tileSizeX = textureData.textureSizeX;
         tileSizeY = textureData.textureSizeY;
     }
+
+    public static int GetBlockEmission(BlockType blockType)
+    {
+        switch (blockType)
+        {
+            case BlockType.Torch:
+                return 14;
+
+            default:
+                return 0;
+        }
+    }
 }

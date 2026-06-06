@@ -37,11 +37,14 @@ public static class ChunkLighting
     {
         ClearChunkLight(chunk);
 
-        Queue<LightNode> queue = new Queue<LightNode>();
+        Queue<LightNode> skyQueue = new Queue<LightNode>();
+        Queue<LightNode> blockQueue = new Queue<LightNode>();
 
-        InitializeSkyLight(chunk, queue);
+        InitializeSkyLight(chunk, skyQueue);
+        PropagateSkyLight(chunk.worldReference, skyQueue);
 
-        PropagateSkyLight(chunk.worldReference, queue);
+        InitializeBlockLight(chunk, blockQueue);
+        PropagateBlockLight(chunk.worldReference, blockQueue);
     }
 
     private static void ClearChunkLight(ChunkData chunk)
@@ -50,7 +53,7 @@ public static class ChunkLighting
 
         for (int x = 0; x < chunk.chunkSize; x++)
         {
-            for (int y = 0; y < chunk.chunkSize; y++)
+            for (int y = 0; y < chunk.chunkHeight; y++)
             {
                 for (int z = 0; z < chunk.chunkSize; z++)
                 {
@@ -69,8 +72,8 @@ public static class ChunkLighting
         int size = chunk.chunkSize;
 
         int chunkMinY = chunk.worldPosition.y;
-        int chunkMaxY = chunk.worldPosition.y + size - 1;
-        int worldTopY = world.MaxChunkHeightPosition() + world.chunkSize - 1;
+        int chunkMaxY = chunk.worldPosition.y + world.chunkHeight - 1;
+        int worldTopY = world.MaxChunkHeightPosition() + world.chunkHeight - 1;
 
         for (int x = 0; x < size; x++)
         {
@@ -136,6 +139,50 @@ public static class ChunkLighting
         }
     }
 
+    private const int MaxBlockLightRadius = 15;
+
+    private static void InitializeBlockLight(ChunkData chunk, Queue<LightNode> queue)
+    {
+        World world = chunk.worldReference;
+
+        int minX = chunk.worldPosition.x - MaxBlockLightRadius;
+        int maxX = chunk.worldPosition.x + chunk.chunkSize - 1 + MaxBlockLightRadius;
+
+        int minY = Mathf.Max(
+            world.MinChunkHeightPosition(),
+            chunk.worldPosition.y - MaxBlockLightRadius);
+
+        int maxY = Mathf.Min(
+            world.MaxChunkHeightPosition() + world.chunkHeight - 1,
+            chunk.worldPosition.y + chunk.chunkHeight - 1 + MaxBlockLightRadius);
+
+        int minZ = chunk.worldPosition.z - MaxBlockLightRadius;
+        int maxZ = chunk.worldPosition.z + chunk.chunkSize - 1 + MaxBlockLightRadius;
+
+        for (int x = minX; x <= maxX; x++)
+        {
+            for (int y = minY; y <= maxY; y++)
+            {
+                for (int z = minZ; z <= maxZ; z++)
+                {
+                    Vector3Int worldPos = new Vector3Int(x, y, z);
+
+                    BlockType block = WorldDataHelper.GetBlock(world, worldPos);
+
+                    int emission = BlockDataManager.GetBlockEmission(block);
+
+                    if (emission <= 0)
+                        continue;
+
+                    byte light = (byte)emission;
+
+                    WorldDataHelper.SetBlockLight(world, worldPos, light);
+                    queue.Enqueue(new LightNode(worldPos, light));
+                }
+            }
+        }
+    }
+
     private static void PropagateSkyLight(World world, Queue<LightNode> queue)
     {
         while (queue.Count > 0)
@@ -169,6 +216,44 @@ public static class ChunkLighting
                 byte newLightByte = (byte)newLight;
 
                 WorldDataHelper.SetSkyLight(world, neighbourPos, newLightByte);
+
+                queue.Enqueue(new LightNode(neighbourPos, newLightByte));
+            }
+        }
+    }
+
+    private static void PropagateBlockLight(World world, Queue<LightNode> queue)
+    {
+        while (queue.Count > 0)
+        {
+            LightNode node = queue.Dequeue();
+
+            if (node.light <= 1)
+                continue;
+
+            foreach (Vector3Int dir in directions)
+            {
+                Vector3Int neighbourPos = node.position + dir;
+
+                BlockType neighbourBlock = WorldDataHelper.GetBlock(world, neighbourPos);
+
+                if (BlocksLightCompletely(neighbourBlock))
+                    continue;
+
+                int loss = GetBlockLightSpreadLoss(neighbourBlock);
+                int newLight = node.light - loss;
+
+                if (newLight <= 0)
+                    continue;
+
+                byte currentNeighbourLight = WorldDataHelper.GetBlockLight(world, neighbourPos);
+
+                if (currentNeighbourLight >= newLight)
+                    continue;
+
+                byte newLightByte = (byte)newLight;
+
+                WorldDataHelper.SetBlockLight(world, neighbourPos, newLightByte);
 
                 queue.Enqueue(new LightNode(neighbourPos, newLightByte));
             }
@@ -238,6 +323,25 @@ public static class ChunkLighting
         }
     }
 
+    private static int GetBlockLightSpreadLoss(BlockType blockType)
+    {
+        switch (blockType)
+        {
+            case BlockType.Water:
+                return 2;
+
+            case BlockType.Forest_Tree_Leaf:
+            case BlockType.Jungle_Tree_Leaf:
+                return 2;
+
+            case BlockType.Air:
+                return 1;
+
+            default:
+                return 1;
+        }
+    }
+
     private static bool BlocksLightCompletely(BlockType blockType)
     {
         if (blockType == BlockType.Air)
@@ -246,8 +350,10 @@ public static class ChunkLighting
         if (blockType == BlockType.Water)
             return false;
 
-        if (blockType == BlockType.Forest_Tree_Leaf ||
-            blockType == BlockType.Jungle_Tree_Leaf)
+        if (blockType == BlockType.Torch)
+            return false;
+
+        if (blockType == BlockType.Forest_Tree_Leaf || blockType == BlockType.Jungle_Tree_Leaf)
             return false;
 
         if (blockType == BlockType.Nothing)

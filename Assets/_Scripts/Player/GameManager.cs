@@ -8,6 +8,8 @@ public class GameManager : MonoBehaviour
     private GameObject player;
     public Vector3Int currentPlayerChunkPosition = Vector3Int.zero;
     public Vector3Int currentChunkCenter = Vector3Int.zero;
+    private bool wasNearTop;
+    private bool wasNearBottom;
 
     public World world;
 
@@ -38,15 +40,29 @@ public class GameManager : MonoBehaviour
         if (player == null)
             return;
 
-        Vector3Int newChunkPosition = WorldDataHelper.ChunkPositionFromBlockCoords(world, Vector3Int.RoundToInt(player.transform.position));
+        Vector3Int playerBlockPosition = Vector3Int.FloorToInt(player.transform.position);
 
-        if (newChunkPosition != currentPlayerChunkPosition)
+        Vector3Int newChunkPosition = WorldDataHelper.ChunkPositionFromBlockCoords(world, playerBlockPosition);
+
+        int localY = playerBlockPosition.y - newChunkPosition.y;
+
+        bool nearTop = localY >= world.chunkHeight - world.verticalChunkEdgeRenderThreshold;
+
+        bool nearBottom =  localY < world.verticalChunkEdgeRenderThreshold;
+
+        bool chunkChanged = newChunkPosition != currentPlayerChunkPosition;
+
+        bool verticalEdgeStateChanged = nearTop != wasNearTop || nearBottom != wasNearBottom;
+
+        if (chunkChanged || verticalEdgeStateChanged)
         {
-            Vector3Int delta = newChunkPosition - currentPlayerChunkPosition;
-            
             Debug.Log("Load more chunks");
+
             currentPlayerChunkPosition = newChunkPosition;
-            world.GenerateWorldAtPosition(currentPlayerChunkPosition, delta);
+            wasNearTop = nearTop;
+            wasNearBottom = nearBottom;
+
+            world.GenerateWorldAtPosition(currentPlayerChunkPosition, playerBlockPosition.y);
         }
     }
 }

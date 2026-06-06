@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using UnityEditor;
 using UnityEngine;
@@ -98,6 +99,58 @@ public class ChunkRenderer : MonoBehaviour
                 }
             }
         }
+    }
+
+    private readonly List<GameObject> blockEntityObjects = new List<GameObject>();
+
+    public void CreateBlockEntities(ChunkData chunkData)
+    {
+        ClearBlockEntities();
+
+        for (int x = 0; x < chunkData.chunkSize; x++)
+        {
+            for (int y = 0; y < chunkData.chunkHeight; y++)
+            {
+                for (int z = 0; z < chunkData.chunkSize; z++)
+                {
+                    Vector3Int localPos = new Vector3Int(x, y, z);
+                    BlockType blockType = Chunk.GetBlockFromChunkCoordinates(chunkData, localPos);
+
+                    if (blockType == BlockType.Air || blockType == BlockType.Nothing)
+                        continue;
+
+                    var blockData = BlockDataManager.blockTextureDataDictionary[(int)blockType];
+
+                    if (!blockData.createBlockEntity)
+                        continue;
+
+                    if (blockData.entityPrefab == null)
+                        continue;
+
+                    Vector3 worldPos = chunkData.worldPosition + localPos;
+
+                    GameObject obj = Instantiate(blockData.entityPrefab, worldPos, Quaternion.identity, transform);
+
+                    blockEntityObjects.Add(obj);
+
+                    if (obj.TryGetComponent(out BlockEntity blockEntity))
+                    {
+                        blockEntity.Initialize(chunkData.worldReference, chunkData.worldPosition + localPos, blockType);
+                    }
+                }
+            }
+        }
+    }
+
+    private void ClearBlockEntities()
+    {
+        for (int i = 0; i < blockEntityObjects.Count; i++)
+        {
+            if (blockEntityObjects[i] != null)
+                Destroy(blockEntityObjects[i]);
+        }
+
+        blockEntityObjects.Clear();
     }
 
 #if UNITY_EDITOR
