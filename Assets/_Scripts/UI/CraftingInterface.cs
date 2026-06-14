@@ -4,7 +4,7 @@ using UnityEngine;
 
 public class CraftingInterface : MonoBehaviour 
 {
-    public static CraftingInterface Instance;
+    [SerializeField] private PlayerUIManager playerUIManager;
     private Dictionary<int, int> materialDictionary = new Dictionary<int, int>();
     [SerializeField] private GameObject craftableItemPrefab;
     private List<CraftableItem> craftableItems = new List<CraftableItem>();
@@ -12,10 +12,6 @@ public class CraftingInterface : MonoBehaviour
     [SerializeField] private Transform content;
     private Character character;
     private int count;
-    private void Awake()
-    {
-        Instance = this;
-    }
 
     private void Start()
     {
@@ -32,7 +28,7 @@ public class CraftingInterface : MonoBehaviour
     }
     private void Update()
     {
-        if (Input.GetKeyDown(KeyCode.C) && InventoryManager.Instance.IsInventoryOn())
+        if (Input.GetKeyDown(KeyCode.C) && playerUIManager.IsPlayerUIOn())
         {
             if (craftingUI.activeSelf == false)
                 OpenCraftingInterface(GetAllMaterials(), GetAllCraftingStationNearPlayer());
@@ -103,16 +99,13 @@ public class CraftingInterface : MonoBehaviour
         }
     }
 
-    public void CraftItem(CraftableItem craftableItem)
+    public void CraftItem(int itemId)
     {
-        if (InventoryManager.Instance.OnItemCraft(craftableItem.itemId) == false)
-            return;
-
-        Item item = ItemDataManager.itemDataDictionary[craftableItem.itemId];
+        Item item = ItemDataManager.itemDataDictionary[itemId];
         foreach (var material in item.recipe)
         {
             materialDictionary[material.item.id] -= material.amount;
-            InventoryManager.Instance.RemoveItemFromInventory(new SlotData(material.item.id, material.amount));
+            playerUIManager.RemoveItemFromInventory(new SlotData(material.item.id, material.amount));
         }
 
         for(int i = 0; i < Mathf.Min(count, craftableItems.Count); i++)
@@ -137,10 +130,10 @@ public class CraftingInterface : MonoBehaviour
     public List<SlotData> GetAllMaterials()
     {
         List<SlotData> result = new List<SlotData>();
-        result.AddRange(InventoryManager.Instance.inventorySlots.Select(slot => slot.GetData()).ToList());
-        if (StorageUI.Instance.gameObject.activeSelf == true)
+        result.AddRange(playerUIManager.GetAllInventoryData().ToList());
+        if (playerUIManager.IsStorageOn() == true)
         {
-            result.AddRange(StorageUI.Instance.inventorySlots.Select(slot => slot.GetData()).ToList());
+            result.AddRange(playerUIManager.GetAllStorageData().ToList());
         }
         return result;
     }

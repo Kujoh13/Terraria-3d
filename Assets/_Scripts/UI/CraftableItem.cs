@@ -13,7 +13,7 @@ public class CraftableItem : MonoBehaviour
     {
         button.onClick.AddListener(() =>
         {
-            CraftingInterface.Instance.CraftItem(this);
+            PlayerUIManager.Instance.CraftItem(this);
         });
     }
 

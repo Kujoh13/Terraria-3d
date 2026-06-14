@@ -5,7 +5,6 @@ public class ArmorItem : Item
 {
     public int armorSetId;
     public int defense;
-    public ArmorBehaviour armorBehaviour;
     public ArmorType armorType;
 }
 
@@ -14,4 +13,12 @@ public enum ArmorType
     HELMET,
     CHESTPLATE,
     LEGGINGS,
+}
+
+public class ArmorStat
+{
+    public int defense;
+    public int damagePercentage;
+    public int movementSpeedPercentage;
+    public int critPercentage;
 }

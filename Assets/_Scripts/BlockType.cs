@@ -24,4 +24,8 @@ public enum BlockType
     Silver,
     Platinum,
     Torch,
+    Wooden_Chest,
+    Workbench,
+    Furnace,
+    Anvil
 }

@@ -104,6 +104,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5ac7accc77f0a1e419c3305844ed2581, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CraftingStation
+  world: {fileID: 0}
+  worldPosition: {x: 0, y: 0, z: 0}
+  blockType: 25
   itemId: 37
 --- !u!65 &-5338371073628108893
 BoxCollider:

@@ -6,6 +6,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.Events;
+using static UnityEditor.PlayerSettings;
 
 public class World : MonoBehaviour
 {
@@ -607,11 +608,6 @@ public class World : MonoBehaviour
         {
             chunkRenderer.ModifiedByPlayer = true;
         }
-
-        if (worldData.chunkDataDictionary.TryGetValue(chunkPos, out ChunkData chunkData))
-        {
-            chunkData.modifiedByPlayer = true;
-        }
     }
 
     private bool HasRequiredNeighbourData(Vector3Int chunkPos)
@@ -841,8 +837,6 @@ public class World : MonoBehaviour
         worldData.chunkDictionary[position] = chunkRenderer;
         worldData.queuedMeshes.Remove(position);
 
-        chunkRenderer.CreateStorages(chunkData);
-        chunkRenderer.CreateCraftingStations(chunkData);
         chunkRenderer.CreateBlockEntities(chunkData);
     }
 
@@ -922,14 +916,20 @@ public class World : MonoBehaviour
 
     #region Player modifies block
 
-    public bool RemoveBlock(Vector3Int pos)
+    public bool RemoveBlock(RaycastHit hit, bool isStorage)
     {
+        Vector3Int pos = GetHitBlockPos(hit);
         BlockType oldBlock = WorldDataHelper.GetBlock(this, pos);
 
         if (oldBlock == BlockType.Air || oldBlock == BlockType.Nothing)
             return false;
 
         WorldDataHelper.SetBlock(this, pos, BlockType.Air);
+
+        if (isStorage)
+        {
+            RemoveStorage(pos);
+        }
 
         InitializeLightForNewAirBlock(pos);
 
@@ -947,32 +947,36 @@ public class World : MonoBehaviour
                 needsRelight = true;
             }
         }
+
         RequestMeshUpdateAround(pos, true);
 
         if (needsRelight)
         {
             int radius = GetRelightRadius(pos, oldBlock, BlockType.Air);
-            RequestRelightAround(pos, true, GetRelightRadius(pos, oldBlock, BlockType.Air));
+            RequestRelightAround(pos, true, radius);
         }
 
         return true;
     }
 
-    public bool RemoveBlock(RaycastHit hit)
+    public bool PlaceBlock(RaycastHit hit, BlockType newBlock, bool isStorage)
     {
-        return RemoveBlock(GetBlockPos(hit));
-    }
+        Vector3Int hitBlockPos = GetHitBlockPos(hit);
+        Vector3Int placeNormal = GetGridNormal(hit);
 
-    public bool PlaceBlock(RaycastHit hit, BlockType newBlock)
-    {
-        Vector3Int pos = GetBlockPos(hit) + Vector3Int.RoundToInt(hit.normal);
+        Vector3Int pos = hitBlockPos + placeNormal;
 
         BlockType oldBlock = WorldDataHelper.GetBlock(this, pos);
 
-        if (oldBlock != BlockType.Air && oldBlock != BlockType.Water)
+        if (!CanPlaceBlockAt(pos, oldBlock))
             return false;
 
         WorldDataHelper.SetBlock(this, pos, newBlock);
+
+        if (isStorage)
+        {
+            AddStorageData(pos);
+        }
 
         MarkChunkModified(pos);
 
@@ -983,6 +987,7 @@ public class World : MonoBehaviour
             UpdateLightHeight(pos, newBlock);
             needsRelight = true;
         }
+
         RequestMeshUpdateAround(pos, true);
 
         if (needsRelight)
@@ -993,6 +998,22 @@ public class World : MonoBehaviour
 
         return true;
     }
+
+    private bool CanPlaceBlockAt(Vector3Int pos, BlockType oldBlock)
+    {
+        if (oldBlock == BlockType.Nothing)
+            return false;
+
+        if (BlockDataManager.IsBlockEntity(oldBlock))
+            return false;
+
+        if (oldBlock != BlockType.Air && oldBlock != BlockType.Water)
+            return false;
+
+        return true;
+    }
+
+    #endregion
 
     private void InitializeLightForNewAirBlock(Vector3Int pos)
     {
@@ -1098,101 +1119,56 @@ public class World : MonoBehaviour
         }
     }
 
-    #endregion
-
     #region Storage
-    public bool PlaceStorage(RaycastHit hit, int itemId, GameObject storagePrefab)
+    public void AddStorageData(Vector3Int worldPosition)
     {
-        Vector3Int pos = GetBlockPos(hit) + Vector3Int.RoundToInt(hit.normal);
-        Vector3Int chunkPos = WorldDataHelper.ChunkPositionFromBlockCoords(this, pos);
+        Vector3Int chunkPos = WorldDataHelper.ChunkPositionFromBlockCoords(this, worldPosition);
+
         ChunkRenderer chunkRenderer = WorldDataHelper.GetChunk(this, chunkPos);
-        if (chunkRenderer == null)
-            return false;
 
-        ChunkData chunkData = WorldDataHelper.GetChunkData(this, pos);
-        if (chunkData == null)
+        if (chunkRenderer != null)
         {
-            Debug.Log("null chunk data");
-            return false;
+            chunkRenderer.ModifiedByPlayer = true;
         }
-        Storage storage = Instantiate(storagePrefab, pos, Quaternion.identity, chunkRenderer.transform).GetComponent<Storage>();
-        if (storage == null)
-        {
-            Debug.Log("null storage data");
-            return false;
-        }
-        storage.InitNewStorage(chunkData, itemId, pos);
-        chunkRenderer.ModifiedByPlayer = true;
 
-        Debug.Log("Storage placed");
+        ChunkData chunkData = WorldDataHelper.GetChunkData(this, worldPosition);
+        Vector3Int localPosition = worldPosition - chunkData.worldPosition;
+        chunkData.chunkEntityData.AddNewStorageDataByPosition(localPosition);
 
-        return true;
     }
 
-    public void RemoveStorage(RaycastHit hit)
+    public void RemoveStorage(Vector3Int pos)
     {
-        ChunkRenderer chunkRenderer = hit.collider.GetComponent<ChunkRenderer>();
-        if (chunkRenderer == null)
+        ChunkData chunkData = WorldDataHelper.GetChunkData(this, pos);
+
+        if (chunkData == null)
             return;
 
-        Vector3Int pos = GetBlockPos(hit);
-        ChunkData chunkData = WorldDataHelper.GetChunkData(this, pos);
-        
         chunkData.chunkEntityData.RemoveStorageDataByPosition(pos);
-        chunkRenderer.ModifiedByPlayer = true;
+
+        MarkChunkModified(pos);
     }
     #endregion
-
-    #region Crafting Station
-
-    public bool PlaceCraftingStation(RaycastHit hit, int itemId, GameObject craftingStationPrefab)
-    {
-        Vector3Int pos = GetBlockPos(hit) + Vector3Int.RoundToInt(hit.normal);
-        Vector3Int chunkPos = WorldDataHelper.ChunkPositionFromBlockCoords(this, pos);
-        ChunkRenderer chunkRenderer = WorldDataHelper.GetChunk(this, chunkPos);
-        if (chunkRenderer == null)
-            return false;
-
-        ChunkData chunkData = WorldDataHelper.GetChunkData(this, pos);
-        if (chunkData == null)
-        {
-            Debug.Log("null chunk data");
-            return false;
-        }
-        Instantiate(craftingStationPrefab, pos, Quaternion.identity, chunkRenderer.transform);
-        chunkData.chunkEntityData.AddNewCraftingStationDataByPosition(pos, itemId);
-        chunkRenderer.ModifiedByPlayer = true;
-
-        Debug.Log("Crafting station placed");
-
-        return true;
-    }
-
-    public void RemoveCraftingStation(RaycastHit hit)
-    {
-        ChunkRenderer chunkRenderer = hit.collider.GetComponent<ChunkRenderer>();
-        if (chunkRenderer == null)
-            return;
-
-        Vector3Int pos = GetBlockPos(hit);
-        ChunkData chunkData = WorldDataHelper.GetChunkData(this, pos);
-        chunkData.chunkEntityData.RemoveCraftingStationDataByPosition(pos);
-        chunkRenderer.ModifiedByPlayer = true;
-    }
-    #endregion
-
 
     public BlockType GetBlockType(RaycastHit hit)
     {
-        ChunkRenderer chunkRenderer = hit.collider.GetComponent<ChunkRenderer>();
-        if (chunkRenderer == null)
-            return BlockType.Nothing;
-
-        Vector3Int pos = GetBlockPos(hit);
+        Vector3Int pos = GetHitBlockPos(hit);
         return GetBlockFromChunkCoordinates(pos.x, pos.y, pos.z);
     }
 
-    private Vector3Int GetBlockPos(RaycastHit hit)
+    private Vector3Int GetHitBlockPos(RaycastHit hit)
+    {
+        BlockEntity blockEntity = hit.collider.GetComponentInParent<BlockEntity>();
+
+        if (blockEntity != null)
+        {
+            return blockEntity.worldPosition;
+        }
+
+        return GetBlockPosFromChunkMesh(hit);
+    }
+
+    private Vector3Int GetBlockPosFromChunkMesh(RaycastHit hit)
     {
         Vector3 pos = new Vector3
         {
@@ -1202,6 +1178,23 @@ public class World : MonoBehaviour
         };
 
         return Vector3Int.RoundToInt(pos);
+    }
+
+    private Vector3Int GetGridNormal(RaycastHit hit)
+    {
+        Vector3 normal = hit.normal;
+
+        float absX = Mathf.Abs(normal.x);
+        float absY = Mathf.Abs(normal.y);
+        float absZ = Mathf.Abs(normal.z);
+
+        if (absX > absY && absX > absZ)
+            return new Vector3Int(normal.x > 0 ? 1 : -1, 0, 0);
+
+        if (absY > absX && absY > absZ)
+            return new Vector3Int(0, normal.y > 0 ? 1 : -1, 0);
+
+        return new Vector3Int(0, 0, normal.z > 0 ? 1 : -1);
     }
 
     private float GetBlockPositionIn(float pos, float normal)

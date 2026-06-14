@@ -22,7 +22,7 @@ public class CutTree : ToolBehaviour
                 {
                     if (power >= blockData.powerNeeded && blockData.toolType == BlockToolType.Axe)
                     {
-                        world.RemoveBlock(hit);
+                        world.RemoveBlock(hit, false);
                         ItemDropManager.Instance.CreateItemDrop(itemId, 1, hit.point);
                         Debug.Log("Chopped tree type of " + type);
                     }

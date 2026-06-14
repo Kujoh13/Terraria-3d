@@ -220,8 +220,48 @@ MonoBehaviour:
     down: {x: 0, y: 0}
     side: {x: 0, y: 0}
     isSolid: 0
-    generatesCollider: 1
+    generatesCollider: 0
     renderAsCube: 0
     createBlockEntity: 1
     entityPrefab: {fileID: 4773527020081827467, guid: 7092d5ec8033ef44c93b17e10b780906, type: 3}
     item: {fileID: 11400000, guid: 19cfd497d24648440b2396b70c2b74e8, type: 2}
+  - blockType: 22
+    up: {x: 0, y: 0}
+    down: {x: 0, y: 0}
+    side: {x: 0, y: 0}
+    isSolid: 0
+    generatesCollider: 0
+    renderAsCube: 0
+    createBlockEntity: 1
+    entityPrefab: {fileID: 4321387418814180147, guid: e84493eb3ec569e47b3311298b3c9440, type: 3}
+    item: {fileID: 11400000, guid: be77d66f65588e942bcafd46d32b69ef, type: 2}
+  - blockType: 23
+    up: {x: 0, y: 0}
+    down: {x: 0, y: 0}
+    side: {x: 0, y: 0}
+    isSolid: 0
+    generatesCollider: 0
+    renderAsCube: 0
+    createBlockEntity: 1
+    entityPrefab: {fileID: 3983805030334622659, guid: e984735430001874f9f1a1892759c253, type: 3}
+    item: {fileID: 11400000, guid: 29ba758976df4a3478e99e1095c2e8f4, type: 2}
+  - blockType: 24
+    up: {x: 0, y: 0}
+    down: {x: 0, y: 0}
+    side: {x: 0, y: 0}
+    isSolid: 0
+    generatesCollider: 0
+    renderAsCube: 0
+    createBlockEntity: 1
+    entityPrefab: {fileID: 3489865369335450895, guid: 7cac7ede5b3127646a3a5f7dc07d8f00, type: 3}
+    item: {fileID: 11400000, guid: 99bc2e85641a08e459be2ead76baaffd, type: 2}
+  - blockType: 25
+    up: {x: 0, y: 0}
+    down: {x: 0, y: 0}
+    side: {x: 0, y: 0}
+    isSolid: 0
+    generatesCollider: 0
+    renderAsCube: 0
+    createBlockEntity: 1
+    entityPrefab: {fileID: 5308537238370057280, guid: 464d45a4ac2514e44a246fadc035476b, type: 3}
+    item: {fileID: 11400000, guid: 9e3f2af62f796214d8fe2f811aeea51e, type: 2}

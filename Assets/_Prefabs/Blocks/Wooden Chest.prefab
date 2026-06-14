@@ -14,7 +14,7 @@ GameObject:
   - component: {fileID: -8174522585000584956}
   - component: {fileID: 4154636199002924854}
   m_Layer: 6
-  m_Name: Chest
+  m_Name: Wooden Chest
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -104,6 +104,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e7ec4feab6d35a14187a00627643b5f7, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Storage
+  world: {fileID: 0}
+  worldPosition: {x: 0, y: 0, z: 0}
+  blockType: 22
 --- !u!65 &4154636199002924854
 BoxCollider:
   m_ObjectHideFlags: 0

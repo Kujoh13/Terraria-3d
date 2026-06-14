@@ -49,18 +49,17 @@ public class Character : MonoBehaviour
         playerInput.OnMouseRightClick += HandleMouseRightClick;
         playerInput.OnStartGrapple += HandleStartGrapple;
         playerInput.OnStopGrapple += HandleStopGrapple;
-        InventoryManager.Instance.UpdatePlayer(this);
-        CraftingInterface.Instance.UpdatePlayer(this);
+        PlayerUIManager.Instance.UpdatePlayer(this);
     }
 
     private void HandleMouseLeftClick()
     {
-        InventoryManager.Instance.HandleLeftClick(mainCamera, world, groundMask, groundMask);
+        PlayerUIManager.Instance.HandleLeftClick(mainCamera, world, groundMask, groundMask);
     }
 
     private void HandleMouseRightClick()
     {
-        InventoryManager.Instance.HandleRightClick(mainCamera, world, groundMask);
+        PlayerUIManager.Instance.HandleRightClick(mainCamera, world, groundMask);
     }
 
     private void HandleStartGrapple()

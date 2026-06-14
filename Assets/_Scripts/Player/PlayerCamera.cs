@@ -37,7 +37,7 @@ public class PlayerCamera : MonoBehaviour
 
     private void Update()
     {
-        if (InventoryManager.Instance.IsInventoryOn() == false)
+        if (PlayerUIManager.Instance.IsPlayerUIOn() == false)
         {
             HandleMouseLook();
         }

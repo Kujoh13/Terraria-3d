@@ -1,6 +1,6 @@
 using UnityEngine;
 
-public class CraftingStation : MonoBehaviour
+public class CraftingStation : BlockEntity
 {
     public int itemId;
 }

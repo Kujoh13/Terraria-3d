@@ -4,7 +4,7 @@ using UnityEngine;
 
 public class PlayerDataSaveSystem
 {
-    public static void Save(string playerName, SlotData[] slotDatas)
+    public static void Save(string playerName, PlayerSaveData playerSaveData)
     {
         string baseFolder = Path.Combine(Application.persistentDataPath, "Players");
 
@@ -19,16 +19,13 @@ public class PlayerDataSaveSystem
         // Final file path
         string filePath = Path.Combine(playerFolder, "inventory.json");
 
-        InventorySaveData data = new InventorySaveData();
-        data.slots = slotDatas;
-
-        string json = JsonUtility.ToJson(data, true);
+        string json = JsonUtility.ToJson(playerSaveData, true);
         File.WriteAllText(filePath, json);
 
         Debug.Log("Saved to: " + filePath);
     }
 
-    public static SlotData[] Load(string playerName)
+    public static PlayerSaveData Load(string playerName)
     {
         // Build paths
         string baseFolder = Path.Combine(Application.persistentDataPath, "Players");
@@ -44,14 +41,16 @@ public class PlayerDataSaveSystem
 
         // Read + deserialize
         string json = File.ReadAllText(filePath);
-        InventorySaveData data = JsonUtility.FromJson<InventorySaveData>(json);
+        PlayerSaveData data = JsonUtility.FromJson<PlayerSaveData>(json);
 
-        return data.slots;
+        return data;
     }
 }
 
 [Serializable]
-public class InventorySaveData
+public class PlayerSaveData
 {
     public SlotData[] slots;
+    public int[] armors;
+    public int[] accessories;
 }

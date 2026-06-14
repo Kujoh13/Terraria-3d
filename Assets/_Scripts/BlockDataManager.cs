@@ -11,6 +11,7 @@ public class BlockDataManager : MonoBehaviour
     private void Awake()
     {
         blockTextureDataDictionary = new TextureData[textureData.textureDataList.Count + 1];
+
         foreach (var item in textureData.textureDataList)
         {
             blockTextureDataDictionary[(int)item.blockType] = item;
@@ -18,6 +19,29 @@ public class BlockDataManager : MonoBehaviour
 
         tileSizeX = textureData.textureSizeX;
         tileSizeY = textureData.textureSizeY;
+    }
+
+    public static TextureData GetBlockData(BlockType blockType)
+    {
+        if (blockTextureDataDictionary == null)
+            return null;
+
+        int index = (int)blockType;
+
+        if (index < 0 || index >= blockTextureDataDictionary.Length)
+            return null;
+
+        return blockTextureDataDictionary[index];
+    }
+
+    public static bool IsBlockEntity(BlockType blockType)
+    {
+        TextureData data = GetBlockData(blockType);
+
+        if (data == null)
+            return false;
+
+        return data.createBlockEntity;
     }
 
     public static int GetBlockEmission(BlockType blockType)

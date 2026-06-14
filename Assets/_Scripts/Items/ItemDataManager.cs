@@ -78,4 +78,14 @@ public class ItemDataManager : MonoBehaviour
         if (id == -1 || id >= projectiles.Count) return null;
         return projectiles[id];
     }
+
+    public static bool IsEquipable(int itemId)
+    {
+        Item item = GetItemData(itemId);
+        if (item is ArmorItem || item is AccessoryItem)
+        {
+            return true;
+        }
+        return false;
+    }
 }

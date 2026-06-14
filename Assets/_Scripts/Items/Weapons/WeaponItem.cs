@@ -10,10 +10,10 @@ public class WeaponItem : Item
     public WeaponBehaviour weaponBehaviour;
     public GameObject weaponPrefab;
     public int projectileId = -1;
-    public WeaponType weaponType;
+    public WeaponClass weaponClass;
 }
 
-public enum WeaponType
+public enum WeaponClass
 {
     Melee,
     Ranged,
