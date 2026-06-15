@@ -153,7 +153,7 @@ public static class WorldDataHelper
         }
 
         world.worldData.queuedChunkData.Remove(pos);
-        world.worldData.queuedMeshes.Remove(pos);
+        world.worldData.queuedMeshSections.RemoveWhere(key => key.chunkPos == pos);
         world.worldData.queuedLighting.Remove(pos);
         world.worldData.queuedPriorityLighting.Remove(pos);
         world.worldData.lightReadyChunks.Remove(pos);

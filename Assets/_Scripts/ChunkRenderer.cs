@@ -1,73 +1,183 @@
 using System.Collections.Generic;
 using System.Linq;
-using UnityEditor;
 using UnityEngine;
 
-[RequireComponent (typeof(MeshFilter))]
-[RequireComponent (typeof(MeshRenderer))]
-[RequireComponent (typeof(MeshCollider))]
+[RequireComponent(typeof(MeshRenderer))]
 public class ChunkRenderer : MonoBehaviour
 {
-    MeshFilter meshFilter;
-    MeshCollider meshCollider;
-    Mesh mesh;
+    private MeshRenderer parentRenderer;
+
+    private readonly Dictionary<int, ChunkMeshSection> meshSections =
+        new Dictionary<int, ChunkMeshSection>();
+
+    private readonly Dictionary<Vector3Int, GameObject> blockEntityObjects =
+    new Dictionary<Vector3Int, GameObject>();
+
     public bool showGizmo = false;
 
-    public ChunkData ChunkData {  get; private set; }
+    public ChunkData ChunkData { get; private set; }
 
     public bool ModifiedByPlayer
     {
         get
         {
-            return ChunkData.modifiedByPlayer;
+            return ChunkData != null && ChunkData.modifiedByPlayer;
         }
         set
         {
-            ChunkData.modifiedByPlayer = value;
+            if (ChunkData != null)
+                ChunkData.modifiedByPlayer = value;
         }
     }
 
     private void Awake()
     {
-        meshFilter = GetComponent<MeshFilter>();
-        meshCollider = GetComponent<MeshCollider>();
-        mesh = meshFilter.mesh;
+        parentRenderer = GetComponent<MeshRenderer>();
+
+        // Parent object is now only a container.
+        // Child section objects render the actual meshes.
+        if (parentRenderer != null)
+            parentRenderer.enabled = false;
     }
 
     public void InitializeChunk(ChunkData data)
     {
-        this.ChunkData = data;
+        ChunkData = data;
     }
 
-    private void RenderMesh(MeshData meshData)
+    public bool HasSectionMesh(int sectionIndex)
     {
+        return meshSections.ContainsKey(sectionIndex) &&
+               meshSections[sectionIndex].mesh != null &&
+               meshSections[sectionIndex].mesh.vertexCount > 0;
+    }
+
+    public void ApplySectionMeshData(int sectionIndex, MeshData meshData)
+    {
+        ChunkMeshSection section = GetOrCreateSection(sectionIndex);
+        RenderMesh(section, sectionIndex, meshData);
+    }
+
+    private ChunkMeshSection GetOrCreateSection(int sectionIndex)
+    {
+        if (meshSections.TryGetValue(sectionIndex, out ChunkMeshSection section))
+            return section;
+
+        GameObject sectionObject = new GameObject($"MeshSection_{sectionIndex}");
+
+        sectionObject.layer = gameObject.layer;
+        sectionObject.tag = gameObject.tag;
+
+        sectionObject.transform.SetParent(transform, false);
+        sectionObject.transform.localPosition = Vector3.zero;
+        sectionObject.transform.localRotation = Quaternion.identity;
+        sectionObject.transform.localScale = Vector3.one;
+
+        MeshFilter meshFilter = sectionObject.AddComponent<MeshFilter>();
+        MeshRenderer meshRenderer = sectionObject.AddComponent<MeshRenderer>();
+        MeshCollider meshCollider = sectionObject.AddComponent<MeshCollider>();
+
+        if (parentRenderer != null)
+            meshRenderer.sharedMaterials = parentRenderer.sharedMaterials;
+
+        Mesh mesh = new Mesh();
+        mesh.name = $"ChunkSectionMesh_{sectionIndex}";
+        mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+
+        meshFilter.sharedMesh = mesh;
+
+        section = new ChunkMeshSection
+        {
+            gameObject = sectionObject,
+            meshFilter = meshFilter,
+            meshRenderer = meshRenderer,
+            meshCollider = meshCollider,
+            mesh = mesh
+        };
+
+        meshSections.Add(sectionIndex, section);
+
+        return section;
+    }
+
+    private void RenderMesh(ChunkMeshSection section, int sectionIndex, MeshData meshData)
+    {
+        Mesh mesh = section.mesh;
+
         mesh.Clear();
 
+        int solidVertexCount = meshData.vertices.Count;
+
         mesh.subMeshCount = 2;
-        mesh.vertices = meshData.vertices.Concat(meshData.waterMesh.vertices).ToArray();
+
+        mesh.vertices = meshData.vertices
+            .Concat(meshData.waterMesh.vertices)
+            .ToArray();
 
         mesh.SetTriangles(meshData.triangles.ToArray(), 0);
-        mesh.SetTriangles(meshData.waterMesh.triangles.Select(val => val + meshData.vertices.Count).ToArray(), 1);
 
-        mesh.uv = meshData.uvs.Concat(meshData.waterMesh.uvs).ToArray();
-        mesh.colors = meshData.colors.Concat(meshData.waterMesh.colors).ToArray();
+        mesh.SetTriangles(
+            meshData.waterMesh.triangles
+                .Select(index => index + solidVertexCount)
+                .ToArray(),
+            1
+        );
+
+        mesh.uv = meshData.uvs
+            .Concat(meshData.waterMesh.uvs)
+            .ToArray();
+
+        mesh.colors = meshData.colors
+            .Concat(meshData.waterMesh.colors)
+            .ToArray();
+
         mesh.RecalculateNormals();
+        mesh.RecalculateBounds();
 
-        meshCollider.sharedMesh = null;
         Mesh collisionMesh = new Mesh();
+        collisionMesh.name = $"ChunkSectionCollider_{sectionIndex}";
+        collisionMesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+
         collisionMesh.vertices = meshData.colliderVertices.ToArray();
         collisionMesh.triangles = meshData.colliderTriangles.ToArray();
+
         collisionMesh.RecalculateNormals();
+        collisionMesh.RecalculateBounds();
 
-        meshCollider.sharedMesh = collisionMesh;
+        section.meshCollider.sharedMesh = null;
+        section.meshCollider.sharedMesh = collisionMesh;
+
+        bool hasVisibleMesh = mesh.vertexCount > 0;
+        bool hasColliderMesh = collisionMesh.vertexCount > 0;
+
+        section.gameObject.SetActive(hasVisibleMesh || hasColliderMesh);
+
+        //// Temporary debug.
+        //if (hasVisibleMesh)
+        //{
+        //    Debug.Log(
+        //        $"{gameObject.name} section {sectionIndex} rendered. " +
+        //        $"Vertices: {mesh.vertexCount}, Triangles: {mesh.triangles.Length}"
+        //    );
+        //}
     }
 
-    public void ApplyMeshData(MeshData data)
+    public void ClearForReuse()
     {
-        RenderMesh(data);
-    }
+        ClearBlockEntities();
 
-    private readonly List<GameObject> blockEntityObjects = new List<GameObject>();
+        foreach (ChunkMeshSection section in meshSections.Values)
+        {
+            if (section.mesh != null)
+                section.mesh.Clear();
+
+            if (section.meshCollider != null)
+                section.meshCollider.sharedMesh = null;
+
+            if (section.gameObject != null)
+                section.gameObject.SetActive(false);
+        }
+    }
 
     public void CreateBlockEntities(ChunkData chunkData)
     {
@@ -80,68 +190,88 @@ public class ChunkRenderer : MonoBehaviour
                 for (int z = 0; z < chunkData.chunkSize; z++)
                 {
                     Vector3Int localPos = new Vector3Int(x, y, z);
-                    BlockType blockType = Chunk.GetBlockFromChunkCoordinates(chunkData, localPos);
+                    Vector3Int worldPos = chunkData.worldPosition + localPos;
 
-                    if (blockType == BlockType.Air || blockType == BlockType.Nothing)
-                        continue;
-
-                    var blockData = BlockDataManager.blockTextureDataDictionary[(int)blockType];
-
-                    if (!blockData.createBlockEntity)
-                        continue;
-
-                    if (blockData.entityPrefab == null)
-                        continue;
-
-                    Vector3 worldPos = chunkData.worldPosition + localPos;
-
-                    GameObject obj = Instantiate(blockData.entityPrefab, worldPos, Quaternion.identity, transform);
-
-                    blockEntityObjects.Add(obj);
-
-                    if (obj.TryGetComponent(out BlockEntity blockEntity))
-                    {
-                        blockEntity.Initialize(chunkData.worldReference, chunkData, chunkData.worldPosition + localPos, blockType);
-                    }
+                    CreateBlockEntityAt(chunkData, worldPos);
                 }
             }
         }
+    }
+
+    public void RefreshBlockEntityAt(ChunkData chunkData, Vector3Int worldPos)
+    {
+        RemoveBlockEntityAt(worldPos);
+        CreateBlockEntityAt(chunkData, worldPos);
+    }
+
+    private void CreateBlockEntityAt(ChunkData chunkData, Vector3Int worldPos)
+    {
+        Vector3Int localPos = worldPos - chunkData.worldPosition;
+
+        BlockType blockType = Chunk.GetBlockFromChunkCoordinates(chunkData, localPos);
+
+        if (blockType == BlockType.Air || blockType == BlockType.Nothing)
+            return;
+
+        var blockData = BlockDataManager.blockTextureDataDictionary[(int)blockType];
+
+        if (!blockData.createBlockEntity)
+            return;
+
+        if (blockData.entityPrefab == null)
+            return;
+
+        GameObject obj = Instantiate(
+            blockData.entityPrefab,
+            worldPos,
+            Quaternion.identity,
+            transform
+        );
+
+        obj.layer = gameObject.layer;
+        obj.tag = gameObject.tag;
+
+        blockEntityObjects[worldPos] = obj;
+
+        if (obj.TryGetComponent(out BlockEntity blockEntity))
+        {
+            blockEntity.Initialize(
+                chunkData.worldReference,
+                chunkData,
+                worldPos,
+                blockType
+            );
+        }
+    }
+
+    private void RemoveBlockEntityAt(Vector3Int worldPos)
+    {
+        if (!blockEntityObjects.TryGetValue(worldPos, out GameObject obj))
+            return;
+
+        if (obj != null)
+            Destroy(obj);
+
+        blockEntityObjects.Remove(worldPos);
     }
 
     private void ClearBlockEntities()
     {
-        for (int i = 0; i < blockEntityObjects.Count; i++)
+        foreach (GameObject obj in blockEntityObjects.Values)
         {
-            if (blockEntityObjects[i] != null)
-                Destroy(blockEntityObjects[i]);
+            if (obj != null)
+                Destroy(obj);
         }
 
         blockEntityObjects.Clear();
     }
-
-#if UNITY_EDITOR
-    private void OnDrawGizmos()
-    {
-        if (showGizmo)
-        {
-            if (Application.isPlaying && ChunkData != null)
-            {
-                if (Selection.activeObject == gameObject)
-                {
-                    Gizmos.color = new Color(0, 1, 0, 0.4f);
-                }
-                else
-                {
-                    Gizmos.color = new Color(1, 0, 1, 0.4f);
-                }
-
-                Gizmos.DrawCube(transform.position + Vector3.one * ChunkData.chunkSize / 2f
-                    , Vector3.one * ChunkData.chunkSize);
-            }
-        }
-
-    }
-#endif
 }
 
-
+public class ChunkMeshSection
+{
+    public GameObject gameObject;
+    public MeshFilter meshFilter;
+    public MeshRenderer meshRenderer;
+    public MeshCollider meshCollider;
+    public Mesh mesh;
+}

@@ -12,40 +12,46 @@ public class WorldRenderer : MonoBehaviour
         {
             Destroy(item.gameObject);
         }
+
         chunkPool.Clear();
     }
 
-    public ChunkRenderer RenderChunk(Vector3Int position, MeshData meshData, ChunkData chunkData)
+    public ChunkRenderer RenderEmptyChunk(Vector3Int position, ChunkData chunkData)
     {
-        ChunkRenderer newChunk = null;
+        ChunkRenderer chunkRenderer = null;
+
         if (chunkPool.Count > 0)
         {
-            newChunk = chunkPool.Dequeue();
-            if (newChunk.transform.childCount > 0)
-            {
-                for (int i = newChunk.transform.childCount - 1; i >= 0; i--)
-                {
-                    Destroy(newChunk.transform.GetChild(i).gameObject);
-                }
-            }
-            newChunk.transform.position = position;
-            newChunk.gameObject.SetActive(true);
-            newChunk.ModifiedByPlayer = false;
+            chunkRenderer = chunkPool.Dequeue();
+
+            chunkRenderer.gameObject.SetActive(true);
+            chunkRenderer.transform.position = position;
+            chunkRenderer.transform.rotation = Quaternion.identity;
+            chunkRenderer.transform.SetParent(transform);
+
+            chunkRenderer.ClearForReuse();
+            chunkRenderer.ModifiedByPlayer = false;
         }
         else
         {
-            GameObject chunkObject = Instantiate(chunkPrefab, position, Quaternion.identity, transform);
-            newChunk = chunkObject.GetComponent<ChunkRenderer>();
-        }
-        //newChunk.gameObject.name = "Chunk " + position.ToString();
+            GameObject chunkObject = Instantiate(
+                chunkPrefab,
+                position,
+                Quaternion.identity,
+                transform
+            );
 
-        newChunk.InitializeChunk(chunkData);
-        newChunk.ApplyMeshData(meshData);
-        return newChunk;
+            chunkRenderer = chunkObject.GetComponent<ChunkRenderer>();
+        }
+
+        chunkRenderer.InitializeChunk(chunkData);
+
+        return chunkRenderer;
     }
 
     public void RemoveChunk(ChunkRenderer chunk)
     {
+        chunk.ClearForReuse();
         chunk.gameObject.SetActive(false);
         chunkPool.Enqueue(chunk);
     }

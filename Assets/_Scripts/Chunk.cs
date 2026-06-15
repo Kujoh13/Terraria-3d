@@ -141,12 +141,30 @@ public static class Chunk
         }
     }
 
-    public static MeshData GetChunkMeshData(ChunkData chunkData)
+    public static MeshData GetChunkSectionMeshData(ChunkData chunkData, int sectionIndex, int sectionSize)
     {
         MeshData meshData = new MeshData(true);
 
-        LoopThroughTheBlocks(chunkData, (x, y, z) => 
-            meshData = BlockHelper.GetMeshData(chunkData, x, y, z, meshData, chunkData.blocks[GetIndexFromPosition(chunkData, x, y, z)]));
+        int yStart = sectionIndex * sectionSize;
+        int yEnd = Mathf.Min(yStart + sectionSize, chunkData.chunkHeight);
+
+        for (int x = 0; x < chunkData.chunkSize; x++)
+        {
+            for (int y = yStart; y < yEnd; y++)
+            {
+                for (int z = 0; z < chunkData.chunkSize; z++)
+                {
+                    Vector3Int localPos = new Vector3Int(x, y, z);
+
+                    BlockType blockType = GetBlockFromChunkCoordinates(chunkData, localPos);
+
+                    if (blockType == BlockType.Air || blockType == BlockType.Nothing)
+                        continue;
+
+                    meshData = BlockHelper.GetMeshData(chunkData, x, y, z, meshData, chunkData.blocks[GetIndexFromPosition(chunkData, x, y, z)]);
+                }
+            }
+        }
 
         return meshData;
     }

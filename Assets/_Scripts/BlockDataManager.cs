@@ -26,7 +26,7 @@ public class BlockDataManager : MonoBehaviour
         if (blockTextureDataDictionary == null)
             return null;
 
-        int index = (int)blockType;
+        int index = (int)blockType - 1;
 
         if (index < 0 || index >= blockTextureDataDictionary.Length)
             return null;

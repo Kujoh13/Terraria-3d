@@ -172,6 +172,9 @@ public class MobSpawnManager : MonoBehaviour
         BlockType feetBlock = WorldDataHelper.GetBlock(world, pos);
         BlockType headBlock = WorldDataHelper.GetBlock(world, pos + Vector3Int.up);
 
+        if (BlockDataManager.GetBlockData(blockBelow) == null)
+            return false;
+
         if (!BlockDataManager.GetBlockData(blockBelow).isSolid)
             return false;
 
