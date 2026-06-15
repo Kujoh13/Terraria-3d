@@ -1,13 +1,16 @@
-using System;
 using System.Linq;
 using UnityEngine;
 
 public class StorageUIManager : MonoBehaviour
 {
+    [Header("References")]
     [SerializeField] private PlayerUIManager playerUIManager;
+    [SerializeField] private GameObject storageSlotPrefab;
+
+    [Header("Storage Settings")]
     [SerializeField] private int rowCount = 4;
     [SerializeField] private int colCount = 10;
-    [SerializeField] private GameObject storageSlotPrefab;
+    
     private ItemSlot[] storageSlots;
 
     private void Start()

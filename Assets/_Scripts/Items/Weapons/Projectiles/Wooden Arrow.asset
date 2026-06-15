@@ -9,7 +9,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 8de8521d88419174489079f91dd8bd58, type: 3}
+  m_Script: {fileID: 11500000, guid: 7ac54c9130b3b824db84f2aa455a3565, type: 3}
   m_Name: Wooden Arrow
   m_EditorClassIdentifier: Assembly-CSharp::ProjectileData
   id: 30
@@ -24,4 +24,5 @@ MonoBehaviour:
   - item: {fileID: 11400000, guid: a24468c738e69294481219cd24adf79d, type: 2}
     amount: 1
   craftingStation: {fileID: 11400000, guid: 29ba758976df4a3478e99e1095c2e8f4, type: 2}
-  projectileId: 0
+  ammunitionType: 1
+  projectilePrefab: {fileID: 5054221512509420419, guid: 62e8d7af466533b45bba877ea8580a88, type: 3}

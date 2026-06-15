@@ -2,5 +2,5 @@ using UnityEngine;
 
 public abstract class WeaponBehaviour : ScriptableObject
 {
-    public abstract void Use(int damage, int critChance, float range, Camera camera, LayerMask groundMask, World world, int projectileId);
+    public abstract void Use(WeaponItem weaponItem, Camera camera, LayerMask groundMask, ProjectileManager projectileManager, int ammunitionId = -1);
 }

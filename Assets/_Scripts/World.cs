@@ -14,9 +14,9 @@ public class World : MonoBehaviour
     public int chunkSize = 16;
     public int chunkHeight = 128;
     public int worldHorizontalChunkSize = 80;
-    public int worldVerticalChunkSize = 24;
-    public int surfaceChunkSize = 8;
-    public int underworldChunkSize = 4;
+    public int worldVerticalHeight = 512;
+    public int surfaceBlockHeight = 128;
+    public int underworldBlockHeight = 128;
     public int chunksPerFrame = 8;
     
     public int chunkRenderDistance = 8;
@@ -26,9 +26,6 @@ public class World : MonoBehaviour
 
     public string worldName = "New World";
     public Vector2Int mapSeedOffset;
-
-    public static int projectileLimit = 100;
-    public static int mobLimit = 16;
 
     [Header("References")]
 
@@ -43,12 +40,6 @@ public class World : MonoBehaviour
     public WorldData worldData {  get; private set; }
     public bool IsWorldCreated { get; private set; }
 
-    public Transform projectileTransform { get; private set; }
-
-    public static List<Transform> projectiles = new List<Transform>();
-    public static List<Transform> mobs = new List<Transform>();
-
-    public GameObject mobPrefab;
     private bool hasSpawnedPlayer = false;
 
     private void Awake()
@@ -531,10 +522,7 @@ public class World : MonoBehaviour
         return aboveChunk.state == ChunkState.LightReady;
     }
 
-    private void RequestRelightAround(
-    Vector3Int worldBlockPos,
-    bool priority,
-    int radius = 1)
+    private void RequestRelightAround(Vector3Int worldBlockPos, bool priority, int radius = 1)
     {
         foreach (Vector3Int chunkPos in GetChunksInBlockRadius(worldBlockPos, radius))
         {
@@ -576,8 +564,7 @@ public class World : MonoBehaviour
         if (!worldData.chunkDataDictionary.TryGetValue(centerChunkPos, out ChunkData chunkData))
             return;
 
-        Vector3Int localPos =
-            Chunk.GetBlockInChunkCoordinates(chunkData, worldBlockPos);
+        Vector3Int localPos = Chunk.GetBlockInChunkCoordinates(chunkData, worldBlockPos);
 
         if (localPos.x == 0)
             RequestChunkRender(centerChunkPos + new Vector3Int(-chunkSize, 0, 0), true, priority);
@@ -1208,60 +1195,27 @@ public class World : MonoBehaviour
 
     public int MaxChunkHeightPosition()
     {
-        return (surfaceChunkSize - 1) * chunkHeight;
+        return 0;
     }
 
     public int MinChunkHeightPosition()
     {
-        return -(worldVerticalChunkSize - surfaceChunkSize) * chunkHeight;
+        return -(worldVerticalHeight - surfaceBlockHeight);
     }
 
-    public static void AddMob(Transform mob)
+    public int SurfaceMinHeight()
     {
-        if (mobs.Count < mobLimit)
-        {
-            mobs.Add(mob);
-        }
-        else
-        {
-            Destroy(mob.gameObject);
-        }
+        return 0;
     }
 
-    public static void RemoveMob(Transform mob)
+    public int UndergroundMinHeight()
     {
-        if (mobs.Contains(mob))
-        {
-            mobs.Remove(mob);
-            Destroy(mob.gameObject);
-        }
+        return -(worldVerticalHeight - surfaceBlockHeight - underworldBlockHeight);
     }
 
-    public static void AddProjectile(Transform projectile)
+    public int UnderworldMinHeight()
     {
-        if (projectiles.Count < projectileLimit)
-        {
-            projectiles.Add(projectile);
-        }
-        else
-        {
-            Destroy(projectile.gameObject);
-        }
-    }
-
-    public static void RemoveProjectile(Transform projectile)
-    {
-        if (projectiles.Contains(projectile))
-        {
-            projectiles.Remove(projectile);
-            Destroy(projectile.gameObject);
-        }
-    }
-
-    public void GenerateMob()
-    {
-        GameObject mob = Instantiate(mobPrefab, new Vector3(0, 20, 0), Quaternion.identity);
-        AddMob(mob.transform);
+        return UndergroundMinHeight() - underworldBlockHeight;
     }
 
     public void SaveWorld()

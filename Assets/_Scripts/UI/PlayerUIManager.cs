@@ -7,18 +7,23 @@ public class PlayerUIManager : MonoBehaviour
 {
     public static PlayerUIManager Instance;
 
-    public float slotGap;
-    public float slotSize;
-    public float slotSpriteSize;
-
+    [Header("References")]
     [SerializeField] private InventoryUIManager inventoryUIManager;
     [SerializeField] private StorageUIManager storageUIManager;
     [SerializeField] private CraftingInterface craftingInterface;
     [SerializeField] private EquipableUIManager equipableUIManager;
+    [SerializeField] private ProjectileManager projectileManager;
+    [SerializeField] private MobSpawnManager mobSpawnManager;
 
     [SerializeField] private Image itemInHand;
     [SerializeField] private TextMeshProUGUI quantityInHand;
-    
+
+    [Header("Player UI Settings")]
+    public float slotGap;
+    public float slotSize;
+    public float slotSpriteSize;
+
+    [Header("Data in hand")]
     public SlotData dataInHand;
 
     private bool isPlayerUIOn = false;
@@ -177,7 +182,9 @@ public class PlayerUIManager : MonoBehaviour
     {
         this.player = player;
         inventoryUIManager.UpdatePlayer(player);
-        craftingInterface.UpdatePlayer(player);
+        craftingInterface.UpdatePlayer(player.transform);
+        mobSpawnManager.UpdatePlayer(player.transform);
+        projectileManager.UpdatePlayer(player.transform);
     }
 
     public void AddItemToInventory(SlotData slotData)
@@ -206,25 +213,34 @@ public class PlayerUIManager : MonoBehaviour
     public void HandleLeftClick(Camera camera, World world, LayerMask groundMask, LayerMask entityMask)
     {
         if (isPlayerUIOn) return;
-        float range = Character.interactionRayLength;
         int itemid = inventoryUIManager.GetCurrentItemId();
 
-        Item itemData = ItemDataManager.GetItemData(itemid); 
-        if (itemData is WeaponItem weaponData)
+        Item item = ItemDataManager.GetItemData(itemid); 
+        if (item is WeaponItem weaponItem)
         {
-            if (player.CanAttack(weaponData.attackSpeed))
+            if (player.CanAttack(weaponItem.attackSpeed))
             {
-                range = weaponData.range;
-                int damage = weaponData.damage;
-                int critChance = weaponData.critChance;
-                weaponData.weaponBehaviour.Use(damage, critChance, range, camera, groundMask, world, weaponData.projectileId);
+                if (weaponItem.amunitionType != AmmunitionType.None)
+                {
+                    int ammunitionId = inventoryUIManager.HasAmmoOfType(weaponItem.amunitionType);
+                    if (ammunitionId != -1)
+                    {
+                        inventoryUIManager.RemoveItem(new SlotData(ammunitionId, 1));
+                        weaponItem.weaponBehaviour.Use(weaponItem, camera, groundMask, projectileManager, ammunitionId);
+                    }
+                }
+                else
+                {
+                    weaponItem.weaponBehaviour.Use(weaponItem, camera, groundMask, projectileManager);
+                }
+
             }
         }
-        else if (itemData is ToolItem toolData)
+        else if (item is ToolItem toolData)
         {
             if (player.CanAttack(toolData.attackSpeed))
             {
-                range = toolData.range;
+                float range = toolData.range;
                 int power = toolData.power;
                 toolData.toolBehaviour.Use(range, power, camera, groundMask, world);
             }

@@ -4,13 +4,18 @@ using UnityEngine;
 
 public class CraftingInterface : MonoBehaviour 
 {
+    [Header("References")] 
     [SerializeField] private PlayerUIManager playerUIManager;
-    private Dictionary<int, int> materialDictionary = new Dictionary<int, int>();
     [SerializeField] private GameObject craftableItemPrefab;
-    private List<CraftableItem> craftableItems = new List<CraftableItem>();
     [SerializeField] private GameObject craftingUI;
     [SerializeField] private Transform content;
-    private Character character;
+
+    [Header("Crafting Settings")]
+    public float craftingStationRange = 15f;
+
+    private Dictionary<int, int> materialDictionary = new Dictionary<int, int>();
+    private List<CraftableItem> craftableItems = new List<CraftableItem>();
+    private Transform player;
     private int count;
 
     private void Start()
@@ -22,9 +27,9 @@ public class CraftingInterface : MonoBehaviour
         }
     }
 
-    public void UpdatePlayer(Character character)
+    public void UpdatePlayer(Transform player)
     {
-        this.character = character;
+        this.player = player;
     }
     private void Update()
     {
@@ -141,7 +146,7 @@ public class CraftingInterface : MonoBehaviour
     public List<int> GetAllCraftingStationNearPlayer()
     {
         List<int> result = new List<int>();
-        Collider[] hits = Physics.OverlapSphere(character.transform.position, character.craftingStationRange, character.groundMask);
+        Collider[] hits = Physics.OverlapSphere(player.position, craftingStationRange);
 
         foreach (var  hit in hits)
         {

@@ -89,6 +89,26 @@ public class InventoryUIManager : MonoBehaviour
         }
     }
 
+    public int HasAmmoOfType(AmmunitionType ammunitionType)
+    {
+        for (int i = 0; i < rowCount * columnCount; i++)
+        {
+            int id = inventorySlots[i].GetDataItemId();
+            if (id != -1)
+            {
+                Item item = ItemDataManager.GetItemData(inventorySlots[i].GetDataItemId());
+                if (item is AmmunitionItem ammunitionItem)
+                {
+                    if (ammunitionItem.ammunitionType == ammunitionType)
+                    {
+                        return id;
+                    }
+                }
+            }
+        }
+        return -1;
+    }
+
     public void LoadData(SlotData[] slotDatas)
     {
         for (int i = 0; i < rowCount; i++)

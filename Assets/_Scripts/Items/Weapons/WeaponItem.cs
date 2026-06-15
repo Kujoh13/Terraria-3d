@@ -9,7 +9,8 @@ public class WeaponItem : Item
     public float range;
     public WeaponBehaviour weaponBehaviour;
     public GameObject weaponPrefab;
-    public int projectileId = -1;
+    public GameObject projectilePrefab;
+    public AmmunitionType amunitionType;
     public WeaponClass weaponClass;
 }
 

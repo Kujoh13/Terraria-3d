@@ -186,9 +186,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::StorageUI
   playerUIManager: {fileID: 2792901376007617772}
+  storageSlotPrefab: {fileID: 3245204368220458711, guid: 03b247616ffebae42952ce5dccaadb5f, type: 3}
   rowCount: 4
   colCount: 10
-  storageSlotPrefab: {fileID: 3245204368220458711, guid: 03b247616ffebae42952ce5dccaadb5f, type: 3}
 --- !u!1 &385863991809770068
 GameObject:
   m_ObjectHideFlags: 0
@@ -635,6 +635,8 @@ MonoBehaviour:
     amount: 9999
   - item: {fileID: 11400000, guid: 933ab62d0da2444419f67e0366f7a8a4, type: 2}
     amount: 1
+  - item: {fileID: 11400000, guid: a24468c738e69294481219cd24adf79d, type: 2}
+    amount: 9999
 --- !u!1 &1521299622517049769
 GameObject:
   m_ObjectHideFlags: 0
@@ -2191,15 +2193,16 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 107a282066fb2b446bd0bfe6c838ffa0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerUIManager
-  slotGap: 5
-  slotSize: 60
-  slotSpriteSize: 40
   inventoryUIManager: {fileID: 6732602846109902433}
   storageUIManager: {fileID: 7581896140488730637}
   craftingInterface: {fileID: 2222755641399527344}
   equipableUIManager: {fileID: 4257517886598560363}
+  projectileManager: {fileID: 0}
   itemInHand: {fileID: 6881453203382208223}
   quantityInHand: {fileID: 5426998070847943869}
+  slotGap: 5
+  slotSize: 60
+  slotSpriteSize: 40
   dataInHand:
     itemId: -1
     itemQuantity: 0

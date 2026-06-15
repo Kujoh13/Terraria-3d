@@ -54,12 +54,12 @@ public class TerrainGenerator: MonoBehaviour
         return x * worldSizeInBlocks + z;
     }
 
-    private BiomeGenerator GetBiomeGeneratorFromPosition(Vector3Int position)
+    public BiomeGenerator GetBiomeGeneratorFromPosition(Vector3Int position)
     {
         return biomeGeneratorsData[biomeMap[GetMapId(position)]].biomeGenerator;
     }
 
-    private int GetTerrainHeight(Vector3Int position)
+    public int GetTerrainHeight(Vector3Int position)
     {
         return heightMap[GetMapId(position)];
     }

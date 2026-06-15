@@ -252,4 +252,14 @@ public static class WorldDataHelper
         }
         return null;
     }
+
+    public static BiomeGenerator GetBiomeGenerator(World worldReference, Vector3Int worldPosition)
+    {
+        return worldReference.terrainGenerator.GetBiomeGeneratorFromPosition(worldPosition);
+    }
+
+    public static int GetSurfaceHeight(World worldReference, Vector3Int worldPosition)
+    {
+        return  worldReference.terrainGenerator.GetTerrainHeight(worldPosition);
+    }
 }

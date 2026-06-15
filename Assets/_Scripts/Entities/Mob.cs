@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using UnityEngine;
 using Random = UnityEngine.Random;
@@ -20,14 +19,6 @@ public abstract class Mob : MonoBehaviour
     {
         if (player == null)
             player = Character.Instance.transform;
-    }
-
-    private void Update()
-    {
-        if (Vector3.Distance(transform.position, player.position) > despawnDistance)
-        {
-            World.RemoveMob(transform);
-        }
     }
 
     public virtual void LookAtPlayer()

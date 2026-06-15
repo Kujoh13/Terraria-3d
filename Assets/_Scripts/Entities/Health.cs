@@ -67,8 +67,8 @@ public class Health : MonoBehaviour
     {
         if (character == null)
         {
-            World.RemoveMob(transform);
             transform.GetComponent<Mob>().DropItems();
+            Destroy(transform.gameObject);
         }
     }
 }

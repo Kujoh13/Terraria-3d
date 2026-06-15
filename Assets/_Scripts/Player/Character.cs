@@ -22,7 +22,6 @@ public class Character : MonoBehaviour
     public LayerMask groundMask;
 
     public float grappleDistance = 10f;
-    public float craftingStationRange = 15f;
     public float pullSpeed = 15f;
     private bool isGrappling = false;
     private Vector3 grapplePoint;

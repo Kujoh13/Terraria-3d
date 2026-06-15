@@ -4,6 +4,8 @@ using UnityEngine;
 
 public class BiomeGenerator: MonoBehaviour
 {
+    public BiomeType biomeType;
+
     public int biomeMaxHeight;
 
     public NoiseSettings biomeNoiseSettings;

@@ -21,6 +21,11 @@ public class GameManager : MonoBehaviour
         Instance = this;
     }
 
+    private void Start()
+    {
+        Application.targetFrameRate = 60;
+    }
+
     public void SpawnPlayer()
     {
         if (player != null)

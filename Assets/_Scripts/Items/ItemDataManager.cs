@@ -8,11 +8,9 @@ public class ItemDataManager : MonoBehaviour
     public static Dictionary<int, Item> itemDataDictionary = new Dictionary<int, Item>();
     public static Dictionary<int, Sprite> itemSpriteDictionary = new Dictionary<int, Sprite>();
     public static Dictionary<int, BlockType> itemToBlockDictionary = new Dictionary<int, BlockType>();
-    public static List<Projectile> projectiles = new List<Projectile>();
     public ItemDatabase itemData;
     public ItemToBlockSO itemToBlockList;
     public Texture2D spriteSheet;
-    public ProjectileSO projectileList;
 
     private void Awake()
     {
@@ -39,8 +37,6 @@ public class ItemDataManager : MonoBehaviour
                 itemToBlockDictionary.Add(item.item.id, item.blockType);
             }
         }
-
-        projectiles = new List<Projectile>(projectileList.projectiles);
     }
 
     public static Sprite GetSprite(int itemId)
@@ -71,12 +67,6 @@ public class ItemDataManager : MonoBehaviour
     {
         if (itemDataDictionary.ContainsKey(itemId) == false) return null;
         return itemDataDictionary[itemId];
-    }
-
-    public static Projectile GetProjectileFromId(int id)
-    {
-        if (id == -1 || id >= projectiles.Count) return null;
-        return projectiles[id];
     }
 
     public static bool IsEquipable(int itemId)

@@ -3,15 +3,15 @@ using UnityEngine;
 [CreateAssetMenu(menuName = "Weapon Behaviours/Shoot Projectile")]
 public class ShootProjectile : WeaponBehaviour
 {
-    public override void Use(int damage, int critChance, float range, Camera camera, LayerMask groundMask, World world, int projectileId)
+    public override void Use(WeaponItem weaponItem, Camera camera, LayerMask groundMask, ProjectileManager projectileManager, int ammunitionId = -1)
     {
-        Debug.Log("shoot projectile1");
-        if (ItemDataManager.GetProjectileFromId(projectileId) != null) 
+        if (ammunitionId != -1)
         {
-            Debug.Log("shoot projectile2");
-            GameObject temp = Instantiate(ItemDataManager.GetProjectileFromId(projectileId).gameObject, camera.transform.position, Quaternion.identity, world.projectileTransform);
-            temp.GetComponent<Projectile>().Init(camera.transform.forward, damage, critChance);
-            World.AddProjectile(temp.transform);
+            Item item = ItemDataManager.GetItemData(ammunitionId);
+            if (item is AmmunitionItem ammunitionItem)
+            {
+                projectileManager.AddProjectile(ammunitionItem.projectilePrefab, weaponItem, camera.transform.position, camera.transform.forward);
+            }
         }
     }
 }

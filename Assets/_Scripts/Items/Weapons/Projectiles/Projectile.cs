@@ -5,8 +5,7 @@ public class Projectile : MonoBehaviour
     [SerializeField] private int damage;
     [SerializeField] private float velocity;
 
-    private static float maxRange = 50f;
-    private static Transform player;
+    private static ProjectileManager projectileManager;
 
     private Rigidbody rb;
     private int dmg;
@@ -18,28 +17,20 @@ public class Projectile : MonoBehaviour
         rb = GetComponent<Rigidbody>();
     }
 
-    private void Start()
-    {
-        if (player == null)
-        {
-            player = Character.Instance.transform;
-        }
-    }
-
     private void Update()
     {
         if (rb.linearVelocity != Vector3.zero)
         {
             transform.forward = rb.linearVelocity.normalized;
         }
-        if (Vector3.Distance(player.position, transform.position) > maxRange)
-        {
-            World.RemoveProjectile(transform);
-        }
     }
 
-    public void Init(Vector3 direction, int damage = 0, int critChance = 0)
+    public void Init(Vector3 direction, int damage, int critChance, ProjectileManager manager)
     {
+        if (projectileManager == null)
+        {
+            projectileManager = manager;
+        }
         direction = Vector3.Normalize(direction);
         rb.linearVelocity = direction * velocity;
         dmg = this.damage + damage;
@@ -58,6 +49,6 @@ public class Projectile : MonoBehaviour
             health.TakeDamage(dmg, crit, direction);
         }
 
-        World.RemoveProjectile(transform);
+        projectileManager.RemoveProjectile(this);
     }
 }
