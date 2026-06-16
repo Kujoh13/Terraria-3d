@@ -25,6 +25,13 @@ public enum SpawnArea
     Underworld
 }
 
+public enum EnemySpawnType
+{
+    Ground,
+    Flying,
+    Worm
+}
+
 [System.Serializable]
 public class MobSpawnEntry
 {
@@ -33,6 +40,8 @@ public class MobSpawnEntry
     public int weight = 1;
 
     public SpawnArea spawnArea = SpawnArea.Surface;
+
+    public EnemySpawnType enemySpawnType = EnemySpawnType.Ground;
 
     public float minDistanceFromPlayer = 24f;
     public float maxDistanceFromPlayer = 96f;

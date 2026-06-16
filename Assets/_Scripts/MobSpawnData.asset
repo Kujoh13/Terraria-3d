@@ -16,14 +16,16 @@ MonoBehaviour:
   - biomeType: 0
     mobs:
     - prefab: {fileID: 8212565545451974203, guid: c5b592e33f639d34ebc2a98ce0ac3ff5, type: 3}
-      weight: 1
+      weight: 2
       spawnArea: 0
-      minDistanceFromPlayer: 80
+      enemySpawnType: 0
+      minDistanceFromPlayer: 64
       maxDistanceFromPlayer: 96
     - prefab: {fileID: 8212565545451974203, guid: 0e3081ec7b067fb4e876e645d0949d5a, type: 3}
       weight: 1
       spawnArea: 0
-      minDistanceFromPlayer: 80
+      enemySpawnType: 0
+      minDistanceFromPlayer: 64
       maxDistanceFromPlayer: 96
   - biomeType: 1
     mobs: []

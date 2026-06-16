@@ -1897,7 +1897,7 @@ MonoBehaviour:
   spawnInterval: 2
   spawnAttemptsPerInterval: 8
   maxMobs: 16
-  spawnChunkRadius: 5
+  spawnChunkRadius: 8
   despawnDistance: 128
 --- !u!4 &676112466
 Transform:
@@ -3956,6 +3956,7 @@ MonoBehaviour:
   surfaceBlockHeight: 128
   underworldBlockHeight: 128
   chunksPerFrame: 64
+  meshWorkerCount: 4
   chunkRenderDistance: 8
   verticalChunkEdgeRenderThreshold: 24
   adjacentVerticalLayerRenderDistance: 1

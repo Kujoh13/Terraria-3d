@@ -94,23 +94,23 @@ public class World : MonoBehaviour
         ProcessGeneratedChunkData();
         ProcessLitChunks();
 
-        debugTimer += Time.deltaTime;
+        //debugTimer += Time.deltaTime;
 
-        if (debugTimer >= 1f)
-        {
-            debugTimer = 0f;
+        //if (debugTimer >= 1f)
+        //{
+        //    debugTimer = 0f;
 
-            Debug.Log(
-                $"DataQueue: {worldData.chunkDataQueue.Count}, " +
-                $"GeneratedQueue: {worldData.generatedChunkDataQueue.Count}, " +
-                $"LightingQueue: {worldData.lightingQueue.Count}, " +
-                $"LitQueue: {worldData.litChunkQueue.Count}, " +
-                $"MeshQueue: {worldData.meshQueue.Count}, " +
-                $"CreateQueue: {worldData.createQueue.Count}, " +
-                $"ChunkData: {worldData.chunkDataDictionary.Count}, " +
-                $"RenderedChunks: {worldData.chunkDictionary.Count}"
-            );
-        }
+        //    Debug.Log(
+        //        $"DataQueue: {worldData.chunkDataQueue.Count}, " +
+        //        $"GeneratedQueue: {worldData.generatedChunkDataQueue.Count}, " +
+        //        $"LightingQueue: {worldData.lightingQueue.Count}, " +
+        //        $"LitQueue: {worldData.litChunkQueue.Count}, " +
+        //        $"MeshQueue: {worldData.meshQueue.Count}, " +
+        //        $"CreateQueue: {worldData.createQueue.Count}, " +
+        //        $"ChunkData: {worldData.chunkDataDictionary.Count}, " +
+        //        $"RenderedChunks: {worldData.chunkDictionary.Count}"
+        //    );
+        //}
     }
 
     public void StartWorldGeneration()

@@ -14,7 +14,7 @@ public class MobSpawnManager : MonoBehaviour
     public float spawnInterval = 2f;
     public int spawnAttemptsPerInterval = 8;
     public int maxMobs = 16;
-    public int spawnChunkRadius = 5;
+    public int spawnChunkRadius = 8;
     public float despawnDistance = 128f;
 
     private List<GameObject> activeMobs = new();
@@ -66,7 +66,8 @@ public class MobSpawnManager : MonoBehaviour
 
     private void TrySpawnMob()
     {
-        if (player == null) return;
+        if (player == null)
+            return;
 
         Vector3Int playerChunkPos = WorldDataHelper.ChunkPositionFromBlockCoords(world, Vector3Int.FloorToInt(player.position));
 
@@ -75,12 +76,11 @@ public class MobSpawnManager : MonoBehaviour
         if (chunkData == null)
             return;
 
-        Vector3Int spawnPos;
+        // Pick x/z first. The biome only depends on x/z in your world.
+        int worldX = chunkData.worldPosition.x + Random.Range(0, chunkData.chunkSize);
+        int worldZ = chunkData.worldPosition.z + Random.Range(0, chunkData.chunkSize);
 
-        if (!TryGetRandomSpawnPositionInChunk(chunkData, out spawnPos))
-            return;
-
-        BiomeType biomeType = WorldDataHelper.GetBiomeGenerator(world, spawnPos).biomeType;
+        BiomeType biomeType = WorldDataHelper.GetBiomeGenerator(world, new Vector3Int(worldX, 0, worldZ)).biomeType;
 
         List<MobSpawnEntry> possibleMobs = spawnData.GetMobsForBiome(biomeType);
 
@@ -92,57 +92,116 @@ public class MobSpawnManager : MonoBehaviour
         if (entry == null)
             return;
 
-        if (!IsValidSpawnPosition(spawnPos, entry))
+        Vector3Int spawnPos;
+
+        if (!TryGetSpawnPositionByEnemyType(chunkData, worldX, worldZ, entry, out spawnPos))
             return;
 
         GameObject mob = Instantiate(entry.prefab, spawnPos + new Vector3(0.5f, 0f, 0.5f), Quaternion.identity, transform);
         activeMobs.Add(mob);
     }
 
-    private ChunkData GetRandomLoadedChunkAroundPlayer(Vector3Int playerChunkPos)
+    private bool TryGetSpawnPositionByEnemyType(ChunkData chunkData, int worldX, int worldZ, MobSpawnEntry entry, out Vector3Int spawnPos)
     {
-        List<ChunkData> candidates = new();
-
-        for (int x = -spawnChunkRadius; x <= spawnChunkRadius; x++)
+        switch (entry.enemySpawnType)
         {
-            for (int z = -spawnChunkRadius; z <= spawnChunkRadius; z++)
-            {
-                Vector3Int chunkPos = new Vector3Int(playerChunkPos.x + x * world.chunkSize,
-                    playerChunkPos.y, playerChunkPos.z + z * world.chunkSize
-                );
+            case EnemySpawnType.Ground:
+                return TryGetGroundSpawnPosition(chunkData, worldX, worldZ, entry, out spawnPos);
 
-                if (world.worldData.chunkDataDictionary.TryGetValue(chunkPos, out ChunkData data))
+            case EnemySpawnType.Flying:
+                return TryGetFlyingSpawnPosition(chunkData, worldX, worldZ, entry, out spawnPos);
+
+            case EnemySpawnType.Worm:
+                return TryGetWormSpawnPosition(chunkData, worldX, worldZ, entry, out spawnPos);
+        }
+
+        spawnPos = default;
+        return false;
+    }
+
+    private bool TryGetGroundSpawnPosition(ChunkData chunkData, int worldX, int worldZ, MobSpawnEntry entry, out Vector3Int spawnPos)
+    {
+        // This is a block-system raycast downward.
+        // It does not use Physics.Raycast, so it still works with unloaded/loaded chunk data correctly.
+        int minY = GetChunkMinY(chunkData);
+        int maxYExclusive = GetChunkMaxYExclusive(chunkData);
+
+        spawnPos = default;
+
+        // Need ground block + 2 air blocks above it.
+        if (maxYExclusive - minY < 3)
+            return false;
+
+        int startGroundY = Random.Range(minY, maxYExclusive - 2);
+
+        for (int y = startGroundY; y >= minY; y--)
+        {
+            Vector3Int groundPos = new Vector3Int(worldX, y, worldZ);
+            Vector3Int feetPos = groundPos + Vector3Int.up;
+            Vector3Int headPos = groundPos + Vector3Int.up * 2;
+
+            if (!PassesCommonSpawnRules(feetPos, entry))
+                continue;
+
+            if (!IsSolidBlock(groundPos))
+                continue;
+
+            if (!IsAirBlock(feetPos))
+                continue;
+
+            if (!IsAirBlock(headPos))
+                continue;
+
+            spawnPos = feetPos;
+            return true;
+        }
+
+        return false;
+    }
+
+    private bool TryGetFlyingSpawnPosition(ChunkData chunkData, int worldX, int worldZ, MobSpawnEntry entry, out Vector3Int spawnPos)
+    {
+        int minY = GetChunkMinY(chunkData);
+        int maxYExclusive = GetChunkMaxYExclusive(chunkData);
+
+        spawnPos = new Vector3Int(worldX, Random.Range(minY, maxYExclusive), worldZ);
+
+        if (!PassesCommonSpawnRules(spawnPos, entry))
+            return false;
+
+        for (int x = -1; x <= 1; x++)
+        {
+            for (int y = -1; y <= 1; y++)
+            {
+                for (int z = -1; z <= 1; z++)
                 {
-                    if (data != null && data.state >= ChunkState.DecoratedReady)
-                    {
-                        candidates.Add(data);
-                    }
+                    Vector3Int checkPos = spawnPos + new Vector3Int(x, y, z);
+
+                    if (!IsAirBlock(checkPos))
+                        return false;
                 }
             }
         }
 
-        if (candidates.Count == 0)
-            return null;
-
-        return candidates[Random.Range(0, candidates.Count)];
-    }
-
-    private bool TryGetRandomSpawnPositionInChunk(ChunkData chunkData, out Vector3Int spawnPos)
-    {
-        int x = Random.Range(0, chunkData.chunkSize);
-        int z = Random.Range(0, chunkData.chunkSize);
-
-        int worldX = chunkData.worldPosition.x + x;
-        int worldZ = chunkData.worldPosition.z + z;
-
-        // Surface spawn example.
-        int surfaceY = WorldDataHelper.GetSurfaceHeight(world, new Vector3Int(worldX, 0, worldZ));
-
-        spawnPos = new Vector3Int(worldX, surfaceY + 1, worldZ);
         return true;
     }
 
-    private bool IsValidSpawnPosition(Vector3Int pos, MobSpawnEntry entry)
+    private bool TryGetWormSpawnPosition(ChunkData chunkData, int worldX, int worldZ, MobSpawnEntry entry, out Vector3Int spawnPos)
+    {
+        int minY = GetChunkMinY(chunkData);
+        int maxYExclusive = GetChunkMaxYExclusive(chunkData);
+
+        spawnPos = new Vector3Int(worldX, Random.Range(minY, maxYExclusive), worldZ);
+
+        if (!PassesCommonSpawnRules(spawnPos, entry))
+            return false;
+
+        // if (IsAirBlock(spawnPos)) return false;
+
+        return true;
+    }
+
+    private bool PassesCommonSpawnRules(Vector3Int pos, MobSpawnEntry entry)
     {
         float distance = Vector3.Distance(player.position, pos);
 
@@ -168,23 +227,65 @@ public class MobSpawnManager : MonoBehaviour
                 return false;
         }
 
-        BlockType blockBelow = WorldDataHelper.GetBlock(world, pos + Vector3Int.down);
-        BlockType feetBlock = WorldDataHelper.GetBlock(world, pos);
-        BlockType headBlock = WorldDataHelper.GetBlock(world, pos + Vector3Int.up);
-
-        if (BlockDataManager.GetBlockData(blockBelow) == null)
-            return false;
-
-        if (!BlockDataManager.GetBlockData(blockBelow).isSolid)
-            return false;
-
-        if (feetBlock != BlockType.Air)
-            return false;
-
-        if (headBlock != BlockType.Air)
-            return false;
-
         return true;
+    }
+
+    private bool IsAirBlock(Vector3Int pos)
+    {
+        BlockType block = WorldDataHelper.GetBlock(world, pos);
+        return block == BlockType.Air;
+    }
+
+    private bool IsSolidBlock(Vector3Int pos)
+    {
+        BlockType block = WorldDataHelper.GetBlock(world, pos);
+
+        if (block == BlockType.Air || block == BlockType.Nothing)
+            return false;
+
+        var blockData = BlockDataManager.GetBlockData(block);
+
+        return blockData != null && blockData.isSolid;
+    }
+
+    private int GetChunkMinY(ChunkData chunkData)
+    {
+        return chunkData.worldPosition.y;
+    }
+
+    private int GetChunkMaxYExclusive(ChunkData chunkData)
+    {
+        return chunkData.worldPosition.y + world.chunkHeight;
+    }
+
+    private ChunkData GetRandomLoadedChunkAroundPlayer(Vector3Int playerChunkPos)
+    {
+        List<ChunkData> candidates = new();
+
+        for (int x = -spawnChunkRadius; x <= spawnChunkRadius; x++)
+        {
+            for (int z = -spawnChunkRadius; z <= spawnChunkRadius; z++)
+            {
+                Vector3Int chunkPos = new Vector3Int(
+                    playerChunkPos.x + x * world.chunkSize,
+                    playerChunkPos.y,
+                    playerChunkPos.z + z * world.chunkSize
+                );
+
+                if (world.worldData.chunkDataDictionary.TryGetValue(chunkPos, out ChunkData data))
+                {
+                    if (data != null && data.state >= ChunkState.DecoratedReady)
+                    {
+                        candidates.Add(data);
+                    }
+                }
+            }
+        }
+
+        if (candidates.Count == 0)
+            return null;
+
+        return candidates[Random.Range(0, candidates.Count)];
     }
 
     private MobSpawnEntry PickWeightedMob(List<MobSpawnEntry> entries)
