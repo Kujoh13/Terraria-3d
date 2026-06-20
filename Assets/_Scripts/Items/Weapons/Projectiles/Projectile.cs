@@ -2,14 +2,12 @@ using UnityEngine;
 
 public class Projectile : MonoBehaviour
 {
-    [SerializeField] private int damage;
     [SerializeField] private float velocity;
 
     private static ProjectileManager projectileManager;
 
     private Rigidbody rb;
-    private int dmg;
-    private int crit;
+    private DamageInfo damageInfo;
     private bool hasHit = false;
 
     private void Awake()
@@ -25,28 +23,28 @@ public class Projectile : MonoBehaviour
         }
     }
 
-    public void Init(Vector3 direction, int damage, int critChance, ProjectileManager manager)
+    public void Init(DamageInfo damageInfo, ProjectileManager manager)
     {
         if (projectileManager == null)
         {
             projectileManager = manager;
         }
-        direction = Vector3.Normalize(direction);
-        rb.linearVelocity = direction * velocity;
-        dmg = this.damage + damage;
-        crit = critChance;
+        this.damageInfo = damageInfo;
+        this.damageInfo.direction.Normalize();
+        rb.linearVelocity = this.damageInfo.direction * velocity;
     }
 
     private void OnCollisionEnter(Collision collision)
     {
         if (hasHit) return;
         hasHit = true;
-        var health = collision.collider.GetComponent<Health>();
+        var health = collision.collider.GetComponent<MobHealth>();
 
         if (health != null)
         {
             Vector3 direction = rb.linearVelocity;
-            health.TakeDamage(dmg, crit, direction);
+            damageInfo.direction = direction;
+            health.TakeDamage(damageInfo);
         }
 
         projectileManager.RemoveProjectile(this);

@@ -22,11 +22,14 @@ MonoBehaviour:
   - item: {fileID: 11400000, guid: 8465613a07a3c2249900ae98b5a797ed, type: 2}
     amount: 8
   craftingStation: {fileID: 11400000, guid: 9e3f2af62f796214d8fe2f811aeea51e, type: 2}
-  damage: 16
-  critChance: 4
-  attackSpeed: 17
+  weaponStat:
+    damage: 16
+    critChance: 4
+    attackCoolDown: 1
+    knockback: 5
+    damageType: 0
   range: 2
   weaponBehaviour: {fileID: 11400000, guid: 2413df838f7f111478b482fb450067d1, type: 2}
   weaponPrefab: {fileID: 3994570058100822408, guid: de1b484f516ca464ca2fbefa5ff63551, type: 3}
-  projectileId: -1
-  weaponType: 0
+  projectilePrefab: {fileID: 0}
+  amunitionType: 0

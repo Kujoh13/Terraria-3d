@@ -4,21 +4,27 @@ using Random = UnityEngine.Random;
 
 public abstract class Mob : MonoBehaviour
 {
-    public Health health;
-    [SerializeField] private int damage;
-    [SerializeField] private int contactDamage;
+    [Header("Mob stats")]
+    public string mobName;
+    public MobHealth health;
+    public int damage;
+    public int contactDamage;
     public float speed;
     public Rigidbody rb;
-    private static float despawnDistance = 50f;
-    private static int critChance = 0;
     public static Transform player;
     [SerializeField] private Transform model;
     public List<DropItem> itemsDrops = new List<DropItem>();
+
+    private void Awake()
+    {
+        health = GetComponent<MobHealth>();
+    }
 
     protected virtual void Start()
     {
         if (player == null)
             player = Character.Instance.transform;
+        health.OnDeath += DropItems;
     }
 
     public virtual void LookAtPlayer()
@@ -37,11 +43,10 @@ public abstract class Mob : MonoBehaviour
     {
         if (other.CompareTag("Player"))
         {
-            var health = other.GetComponent<Health>();
+            var health = other.GetComponent<IDamageable>();
             if (health != null && contactDamage > 0)
             {
-                Vector3 direction = (other.transform.position - transform.position);
-                health.TakeDamage(contactDamage, critChance, direction);
+                health.TakeDamage(GetContactDamage());
             }
         }
     }
@@ -55,6 +60,15 @@ public abstract class Mob : MonoBehaviour
                 ItemDropManager.Instance.CreateItemDrop(item.item.id, Random.Range(item.minDropAmount, item.maxDropAmount + 1), transform.position);
             }
         }
+    }
+
+    private DamageInfo GetContactDamage()
+    {
+        DamageInfo damageInfo = new DamageInfo();
+        damageInfo.damage = contactDamage;
+        damageInfo.direction = transform.position - player.position;
+
+        return damageInfo;
     }
 }
 

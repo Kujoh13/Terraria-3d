@@ -9,7 +9,7 @@ public class ProjectileManager : MonoBehaviour
 
     private List<Projectile> projectiles = new();
     private Transform player;
-    public void AddProjectile(GameObject projectilePrefab, WeaponItem weaponItem, Vector3 position, Vector3 direction)
+    public void AddProjectile(GameObject projectilePrefab, DamageInfo damageInfo, Vector3 position)
     {
         ClearNullProjectiles();
         if (projectiles.Count == maxProjectiles)
@@ -22,9 +22,8 @@ public class ProjectileManager : MonoBehaviour
             Destroy(projectileObject);
             return;
         }
-        int damage = weaponItem.damage;
-        int critChance = weaponItem.critChance;
-        projectile.Init(direction, damage, critChance, this);
+
+        projectile.Init(damageInfo, this);
         projectiles.Add(projectile);
 
     }

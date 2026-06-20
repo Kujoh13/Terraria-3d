@@ -189,10 +189,6 @@ public class InventoryUIManager : MonoBehaviour
         {
             player.SetObjectInHand(weaponData.weaponPrefab);
         }
-        else if (itemData is ToolItem toolData)
-        {
-            player.SetObjectInHand(toolData.toolPrefab);
-        }
         else
         {
             player.SetObjectInHand(null);

@@ -28,7 +28,7 @@ public class PlayerMovement : MonoBehaviour
     private float pullSpeed = 15f;
 
     [SerializeField]
-    private float knockbackForce = 10f;
+    private float knockbackForce = 3f;
 
     [SerializeField]
     private float upwardForce = 10f;

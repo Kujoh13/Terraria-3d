@@ -103,6 +103,8 @@ GameObject:
   - component: {fileID: 8144019744159999430}
   - component: {fileID: 3072513937029871147}
   - component: {fileID: -6301529088890053117}
+  - component: {fileID: -1895431281256760398}
+  - component: {fileID: -8121379668949691851}
   m_Layer: 7
   m_Name: Player
   m_TagString: Player
@@ -226,7 +228,7 @@ MonoBehaviour:
   jumpHeight: 5
   gravityValue: -9.81
   pullSpeed: 15
-  knockbackForce: 15
+  knockbackForce: 5
   upwardForce: 5
   groundMask:
     serializedVersion: 2
@@ -248,6 +250,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b18b8096cf01b784cace4e3ead98e6e6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Character
+  playerName: Player
   mainCamera: {fileID: 0}
   playerInput: {fileID: 8144019744159999430}
   playerMovement: {fileID: 2647980579813813366}
@@ -416,7 +419,45 @@ MonoBehaviour:
   m_GameObject: {fileID: 6749948976806888920}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: d5435b9e5e5ea5c46a525d05422348b2, type: 3}
+  m_Script: {fileID: 11500000, guid: a28b1cc4c8c64824b946ac763ba8a7a4, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Health
-  maxHealth: 1000
+  playerStats: {fileID: -8121379668949691851}
+  currentHealth: 0
+  invincibilityTime: 0.5
+  currentMana: 0
+  defaultCritMultiplier: 2
+--- !u!114 &-1895431281256760398
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6749948976806888920}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c3118aa81be1cd944bc806381ca416c2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerKnockbackReceiver
+--- !u!114 &-8121379668949691851
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6749948976806888920}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3af492eb765024544a9e6ec4231471d5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerStats
+  baseMaxHealth: 100
+  baseMaxMana: 100
+  baseDefense: 0
+  baseCritChance: 0
+  baseMeleeDamagePercent: 0
+  baseRangedDamagePercent: 0
+  baseMagicDamagePercent: 0
+  baseOverallDamagePercent: 0
+  baseAttackSpeedPercent: 0
+  baseKnockbackPercent: 0

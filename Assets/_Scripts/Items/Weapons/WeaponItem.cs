@@ -3,27 +3,29 @@ using UnityEngine;
 [CreateAssetMenu(menuName = "Items/Weapon")]
 public class WeaponItem : Item
 {
-    public int damage;
-    public int critChance;
-    public float attackSpeed;
+    public WeaponStat weaponStat;
     public float range;
     public WeaponBehaviour weaponBehaviour;
     public GameObject weaponPrefab;
     public GameObject projectilePrefab;
     public AmmunitionType amunitionType;
-    public WeaponClass weaponClass;
 }
 
-public enum WeaponClass
+[System.Serializable]
+public enum DamageType
 {
     Melee,
     Ranged,
-    Magic
+    Magic,
+    Summon
 }
 
+[System.Serializable]
 public struct WeaponStat
 {
     public int damage;
     public int critChance;
+    public float attackCoolDown;
     public float knockback;
+    public DamageType damageType;
 }

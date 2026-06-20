@@ -1,6 +1,5 @@
 using TMPro;
 using UnityEngine;
-using UnityEngine.SocialPlatforms;
 using UnityEngine.UI;
 
 public class PlayerUIManager : MonoBehaviour
@@ -12,6 +11,7 @@ public class PlayerUIManager : MonoBehaviour
     [SerializeField] private StorageUIManager storageUIManager;
     [SerializeField] private CraftingInterface craftingInterface;
     [SerializeField] private EquipableUIManager equipableUIManager;
+    [SerializeField] private PlayerVitalsUI playerVitalsUI;
     [SerializeField] private ProjectileManager projectileManager;
     [SerializeField] private MobSpawnManager mobSpawnManager;
 
@@ -176,13 +176,12 @@ public class PlayerUIManager : MonoBehaviour
             itemInHand.gameObject.SetActive(true);
     }
 
-    
-
     public void UpdatePlayer(Character player)
     {
         this.player = player;
         inventoryUIManager.UpdatePlayer(player);
         craftingInterface.UpdatePlayer(player.transform);
+        playerVitalsUI.UpdatePlayer(player.GetComponent<PlayerVitals>());
         mobSpawnManager.UpdatePlayer(player.transform);
         projectileManager.UpdatePlayer(player.transform);
     }
@@ -210,7 +209,7 @@ public class PlayerUIManager : MonoBehaviour
         equipableUIManager.LoadAccessoryData(playerSaveData.accessories);
     }
 
-    public void HandleLeftClick(Camera camera, World world, LayerMask groundMask, LayerMask entityMask)
+    public void HandleLeftClick(Camera camera, World world, LayerMask groundMask)
     {
         if (isPlayerUIOn) return;
         int itemid = inventoryUIManager.GetCurrentItemId();
@@ -218,7 +217,7 @@ public class PlayerUIManager : MonoBehaviour
         Item item = ItemDataManager.GetItemData(itemid); 
         if (item is WeaponItem weaponItem)
         {
-            if (player.CanAttack(weaponItem.attackSpeed))
+            if (player.CanAttack(weaponItem.weaponStat.attackCoolDown))
             {
                 if (weaponItem.amunitionType != AmmunitionType.None)
                 {
@@ -226,25 +225,26 @@ public class PlayerUIManager : MonoBehaviour
                     if (ammunitionId != -1)
                     {
                         inventoryUIManager.RemoveItem(new SlotData(ammunitionId, 1));
-                        weaponItem.weaponBehaviour.Use(weaponItem, camera, groundMask, projectileManager, ammunitionId);
+                        weaponItem.weaponBehaviour.Use(weaponItem, player.GetComponent<PlayerStats>(), camera, groundMask, projectileManager, ammunitionId);
                     }
                 }
                 else
                 {
-                    weaponItem.weaponBehaviour.Use(weaponItem, camera, groundMask, projectileManager);
+                    weaponItem.weaponBehaviour.Use(weaponItem, player.GetComponent<PlayerStats>(), camera, groundMask, projectileManager);
                 }
 
+                if (item is ToolItem toolItem)
+                {
+                    float range = toolItem.range;
+                    int power = toolItem.power;
+                    toolItem.toolBehaviour.Use(range, power, camera, groundMask, world);
+                }
             }
         }
-        else if (item is ToolItem toolData)
+        else if (item is ConsumableItem consumableItem)
         {
-            if (player.CanAttack(toolData.attackSpeed))
-            {
-                float range = toolData.range;
-                int power = toolData.power;
-                toolData.toolBehaviour.Use(range, power, camera, groundMask, world);
-            }
-        }  
+
+        }
     }
 
     public void HandleRightClick(Camera camera, World world, LayerMask groundMask)

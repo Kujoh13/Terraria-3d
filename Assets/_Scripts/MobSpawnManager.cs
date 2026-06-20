@@ -17,7 +17,7 @@ public class MobSpawnManager : MonoBehaviour
     public int spawnChunkRadius = 8;
     public float despawnDistance = 128f;
 
-    private List<GameObject> activeMobs = new();
+    private readonly List<GameObject> activeMobs = new();
 
     private void Start()
     {

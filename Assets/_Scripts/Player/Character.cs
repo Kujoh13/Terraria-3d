@@ -53,7 +53,7 @@ public class Character : MonoBehaviour
 
     private void HandleMouseLeftClick()
     {
-        PlayerUIManager.Instance.HandleLeftClick(mainCamera, world, groundMask, groundMask);
+        PlayerUIManager.Instance.HandleLeftClick(mainCamera, world, groundMask);
     }
 
     private void HandleMouseRightClick()
