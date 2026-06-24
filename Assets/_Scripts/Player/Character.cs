@@ -1,5 +1,5 @@
+using NUnit.Framework.Interfaces;
 using System;
-using System.Collections;
 using UnityEngine;
 
 public class Character : MonoBehaviour
@@ -13,9 +13,7 @@ public class Character : MonoBehaviour
     [SerializeField]
     private PlayerMovement playerMovement;
 
-    [SerializeField] private Transform characterHand;
-    [SerializeField] private float switchDuration = 0.15f;
-    [SerializeField] private Vector3 hiddenOffset = new Vector3(0, -0.3f, 0);
+    [SerializeField] private HeldItemManager heldItemManager;
 
     public static float interactionRayLength = 5;
 
@@ -26,9 +24,6 @@ public class Character : MonoBehaviour
     private bool isGrappling = false;
     private Vector3 grapplePoint;
     private LineRenderer lr;
-
-    private float atttackCoolDown = 0;
-
     public World world;
 
     private void Awake()
@@ -40,6 +35,9 @@ public class Character : MonoBehaviour
         playerMovement = GetComponent<PlayerMovement>();
         world = FindFirstObjectByType<World>();
         lr = GetComponent<LineRenderer>();
+
+        if (heldItemManager == null)
+            heldItemManager = GetComponentInChildren<HeldItemManager>();
     }
 
     private void Start()
@@ -110,20 +108,6 @@ public class Character : MonoBehaviour
             }
 
         }
-        if (atttackCoolDown > 0)
-        {
-            atttackCoolDown -= Time.deltaTime;
-        }
-    }
-
-    public bool CanAttack(float cooldown)
-    {
-        if (atttackCoolDown > 0) return false;
-        else
-        {
-            //atttackCoolDown = cooldown;
-            return true;
-        }
     }
 
     public void Knockback(Vector3 direction)
@@ -131,68 +115,14 @@ public class Character : MonoBehaviour
         playerMovement.Knockback(direction);
     }
 
-    private Coroutine switchRoutine;
-    private bool isSwitching;
-
-    public void SetObjectInHand(GameObject obj)
+    public void SetItemInHand(Item item)
     {
-        if (switchRoutine != null)
-            StopCoroutine(switchRoutine);
-
-        switchRoutine = StartCoroutine(SwitchRoutine(obj));
-    }
-
-    private IEnumerator SwitchRoutine(GameObject newObjPrefab)
-    {
-        isSwitching = true;
-
-        Transform current = characterHand.childCount > 0 ? characterHand.GetChild(0) : null;
-
-        // Step 1: Move current item DOWN (only if it's not already down)
-        if (current != null)
+        if (heldItemManager == null)
         {
-            yield return MoveLocal(current, hiddenOffset, switchDuration);
-            Destroy(current.gameObject);
+            Debug.LogWarning("Character has no HeldItemManager assigned.");
+            return;
         }
 
-        // Step 2: If null stop here (no raise up)
-        if (newObjPrefab == null)
-        {
-            isSwitching = false;
-            yield break;
-        }
-
-        // Step 3: Spawn new item ALREADY DOWN
-        GameObject newObj = Instantiate(newObjPrefab, characterHand);
-        newObj.transform.localPosition = hiddenOffset;
-        newObj.transform.localRotation = Quaternion.identity;
-
-        // Step 4: Raise up ONLY if not interrupted
-        yield return MoveLocal(newObj.transform, Vector3.zero, switchDuration);
-
-        isSwitching = false;
-    }
-
-    private IEnumerator MoveLocal(Transform target, Vector3 targetPos, float duration)
-    {
-        Vector3 start = target.localPosition;
-        float time = 0f;
-
-        while (time < duration)
-        {
-            // If target got destroyed mid-animation, stop
-            if (target == null)
-                yield break;
-
-            time += Time.deltaTime;
-            float t = time / duration;
-            t = Mathf.SmoothStep(0, 1, t);
-
-            target.localPosition = Vector3.Lerp(start, targetPos, t);
-            yield return null;
-        }
-
-        if (target != null)
-            target.localPosition = targetPos;
+        heldItemManager.SetItemInHand(item);
     }
 }

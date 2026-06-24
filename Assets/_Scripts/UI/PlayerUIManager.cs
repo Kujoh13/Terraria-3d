@@ -28,6 +28,8 @@ public class PlayerUIManager : MonoBehaviour
 
     private bool isPlayerUIOn = false;
     private Character player;
+    private PlayerStats playerStats;
+    private HeldItemManager heldItemManager;
     private Storage currentStorage;
 
     private void Awake()
@@ -179,6 +181,8 @@ public class PlayerUIManager : MonoBehaviour
     public void UpdatePlayer(Character player)
     {
         this.player = player;
+        heldItemManager = player.GetComponentInChildren<HeldItemManager>();
+        playerStats = player.GetComponent<PlayerStats>();
         inventoryUIManager.UpdatePlayer(player);
         craftingInterface.UpdatePlayer(player.transform);
         playerVitalsUI.UpdatePlayer(player.GetComponent<PlayerVitals>());
@@ -212,38 +216,69 @@ public class PlayerUIManager : MonoBehaviour
     public void HandleLeftClick(Camera camera, World world, LayerMask groundMask)
     {
         if (isPlayerUIOn) return;
-        int itemid = inventoryUIManager.GetCurrentItemId();
 
-        Item item = ItemDataManager.GetItemData(itemid); 
+        int itemid = inventoryUIManager.GetCurrentItemId();
+        Item item = ItemDataManager.GetItemData(itemid);
+
         if (item is WeaponItem weaponItem)
         {
-            if (player.CanAttack(weaponItem.weaponStat.attackCoolDown))
+            int ammunitionId = -1;
+
+            // Check ammo before starting attack
+            if (weaponItem.amunitionType != AmmunitionType.None)
             {
+                ammunitionId = inventoryUIManager.HasAmmoOfType(weaponItem.amunitionType);
+
+                if (ammunitionId == -1)
+                    return;
+            }
+
+            bool attackStarted = heldItemManager.TryAttack(weaponItem, () =>
+            {
+                // Weapon action: melee / ranged / magic / etc.
                 if (weaponItem.amunitionType != AmmunitionType.None)
                 {
-                    int ammunitionId = inventoryUIManager.HasAmmoOfType(weaponItem.amunitionType);
-                    if (ammunitionId != -1)
-                    {
-                        inventoryUIManager.RemoveItem(new SlotData(ammunitionId, 1));
-                        weaponItem.weaponBehaviour.Use(weaponItem, player.GetComponent<PlayerStats>(), camera, groundMask, projectileManager, ammunitionId);
-                    }
+                    inventoryUIManager.RemoveItem(new SlotData(ammunitionId, 1));
+
+                    weaponItem.weaponBehaviour.Use(
+                        weaponItem,
+                        playerStats,
+                        camera,
+                        groundMask,
+                        projectileManager,
+                        ammunitionId
+                    );
                 }
                 else
                 {
-                    weaponItem.weaponBehaviour.Use(weaponItem, player.GetComponent<PlayerStats>(), camera, groundMask, projectileManager);
+                    weaponItem.weaponBehaviour.Use(
+                        weaponItem,
+                        playerStats,
+                        camera,
+                        groundMask,
+                        projectileManager
+                    );
                 }
 
+                // Tool action: mine block during the same swing
                 if (item is ToolItem toolItem)
                 {
-                    float range = toolItem.range;
-                    int power = toolItem.power;
-                    toolItem.toolBehaviour.Use(range, power, camera, groundMask, world);
+                    toolItem.toolBehaviour.Use(
+                        toolItem.range,
+                        toolItem.power,
+                        camera,
+                        groundMask,
+                        world
+                    );
                 }
-            }
+            });
+
+            if (!attackStarted)
+                return;
         }
         else if (item is ConsumableItem consumableItem)
         {
-
+            // Use consumable later
         }
     }
 

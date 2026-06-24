@@ -121,6 +121,7 @@ public class InventoryUIManager : MonoBehaviour
     public void PlaceBlock()
     {
         inventorySlots[currentItemPosition].PlaceBlock();
+        UpdateObjectInHand();
     }
 
     public int GetCurrentItemId()
@@ -185,14 +186,7 @@ public class InventoryUIManager : MonoBehaviour
 
         Item itemData = ItemDataManager.GetItemData(itemid);
 
-        if (itemData is WeaponItem weaponData)
-        {
-            player.SetObjectInHand(weaponData.weaponPrefab);
-        }
-        else
-        {
-            player.SetObjectInHand(null);
-        }
+        player.SetItemInHand(itemData);
     }
 
     public void UpdatePlayer(Character player)

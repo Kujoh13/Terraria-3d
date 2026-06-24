@@ -30,6 +30,6 @@ MonoBehaviour:
     damageType: 1
   range: 0
   weaponBehaviour: {fileID: 11400000, guid: a91f6b43d2fc2474781053578c54e9ce, type: 2}
-  weaponPrefab: {fileID: 7486245820545598790, guid: cfeb57f0dd80081479b949da2c331278, type: 3}
+  weaponPrefab: {fileID: 2707390523053689166, guid: 975f5410af9fef941b4a39a148875f53, type: 3}
   projectilePrefab: {fileID: 0}
   amunitionType: 1
