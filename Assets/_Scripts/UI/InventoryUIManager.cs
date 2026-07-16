@@ -55,7 +55,7 @@ public class InventoryUIManager : MonoBehaviour
         }
     }
 
-    public void AddItem(SlotData slotData)
+    public SlotData AddItem(SlotData slotData)
     {
         Debug.Log("Add item " + slotData.itemId + " to inventory");
         for (int i = 0; i < rowCount * columnCount; i++)
@@ -64,9 +64,10 @@ public class InventoryUIManager : MonoBehaviour
             {
                 slotData = inventorySlots[i].SetSlot(slotData);
                 if (slotData == null || slotData.itemId == -1)
-                    return;
+                    return slotData;
             }
         }
+        return slotData;
     }
 
     public void RemoveItem(SlotData slotData)

@@ -26,6 +26,9 @@ public class PlayerVitals : MonoBehaviour, IDamageable
     private bool isDead;
     private float lastHitTime;
 
+    private float healthRegenTimer;
+    private float manaRegenTimer;
+
     private void Awake()
     {
         if (playerStats == null)
@@ -54,6 +57,100 @@ public class PlayerVitals : MonoBehaviour, IDamageable
     {
         UpdateHealthUI();
         UpdateManaUI();
+    }
+
+    private void Update()
+    {
+        RegenerateHealth();
+        RegenerateMana();
+    }
+
+    private void RegenerateHealth()
+    {
+        if (isDead)
+            return;
+
+        int regen = playerStats.GetHealthRegen();
+
+        if (regen == 0)
+        {
+            healthRegenTimer = 0f;
+            return;
+        }
+
+        // Do not run positive regen when already full.
+        if (regen > 0 && currentHealth >= MaxHealth)
+        {
+            healthRegenTimer = 0f;
+            return;
+        }
+
+        // Do not run negative regen when already at zero.
+        if (regen < 0 && currentHealth <= 0)
+        {
+            healthRegenTimer = 0f;
+            return;
+        }
+
+        float interval = 1f / Mathf.Abs(regen);
+
+        healthRegenTimer += Time.deltaTime;
+
+        while (healthRegenTimer >= interval)
+        {
+            healthRegenTimer -= interval;
+
+            RestoreHealth(regen > 0 ? 1 : -1);
+
+            if (isDead || currentHealth <= 0 || currentHealth >= MaxHealth)
+            {
+                healthRegenTimer = 0f;
+                break;
+            }
+        }
+    }
+
+    private void RegenerateMana()
+    {
+        if (isDead)
+            return;
+
+        int regen = playerStats.GetManaRegen();
+
+        if (regen == 0)
+        {
+            manaRegenTimer = 0f;
+            return;
+        }
+
+        if (regen > 0 && currentMana >= MaxMana)
+        {
+            manaRegenTimer = 0f;
+            return;
+        }
+
+        if (regen < 0 && currentMana <= 0)
+        {
+            manaRegenTimer = 0f;
+            return;
+        }
+
+        float interval = 1f / Mathf.Abs(regen);
+
+        manaRegenTimer += Time.deltaTime;
+
+        while (manaRegenTimer >= interval)
+        {
+            manaRegenTimer -= interval;
+
+            RestoreMana(regen > 0 ? 1 : -1);
+
+            if (currentMana <= 0 || currentMana >= MaxMana)
+            {
+                manaRegenTimer = 0f;
+                break;
+            }
+        }
     }
 
     private void HandleStatsChanged()
@@ -139,21 +236,26 @@ public class PlayerVitals : MonoBehaviour, IDamageable
 
     public void RestoreMana(int amount)
     {
+        if (isDead || amount == 0)
+            return;
         currentMana += amount;
         currentMana = Mathf.Clamp(currentMana, 0, MaxMana);
 
         UpdateManaUI();
     }
 
-    public void Heal(int amount)
+    public void RestoreHealth(int amount)
     {
-        if (isDead)
+        if (isDead || amount == 0)
             return;
 
         currentHealth += amount;
         currentHealth = Mathf.Clamp(currentHealth, 0, MaxHealth);
 
         UpdateHealthUI();
+
+        if (currentHealth <= 0)
+            Die();
     }
 
     public void IncreaseHealthToNewMax()

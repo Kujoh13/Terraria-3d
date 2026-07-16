@@ -11,7 +11,7 @@ public abstract class Mob : MonoBehaviour
     public int contactDamage;
     public float speed;
     public Rigidbody rb;
-    public static Transform player;
+    protected Transform player;
     [SerializeField] private Transform model;
     public List<DropItem> itemsDrops = new List<DropItem>();
 

@@ -111,8 +111,16 @@ public class ItemDrop : MonoBehaviour
         if (other.CompareTag("Player"))
         {
             Debug.Log($"Add item id {itemId} amount {amount} to inventory");
-            PlayerUIManager.Instance.AddItemToInventory(new SlotData(itemId, amount));
-            ItemDropManager.Instance.RemoveItemDrop(this);
+            SlotData remain = PlayerUIManager.Instance.AddItemToInventory(new SlotData(itemId, amount));
+            if (remain == null || remain.itemId == -1 || remain.itemQuantity == 0)
+            {
+                ItemDropManager.Instance.RemoveItemDrop(this);
+            }
+            else
+            {
+                itemId = remain.itemId;
+                amount = remain.itemQuantity;
+            }
         }
     }
 

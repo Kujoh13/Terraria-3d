@@ -156,6 +156,7 @@ GameObject:
   - component: {fileID: -6301529088890053117}
   - component: {fileID: -1895431281256760398}
   - component: {fileID: -8121379668949691851}
+  - component: {fileID: 428287330751475440}
   m_Layer: 7
   m_Name: Player
   m_TagString: Player
@@ -501,6 +502,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PlayerStats
   baseMaxHealth: 100
   baseMaxMana: 100
+  baseHealthRegen: 1
+  baseManaRegen: 5
   baseDefense: 0
   baseCritChance: 0
   baseMeleeDamagePercent: 0
@@ -510,3 +513,17 @@ MonoBehaviour:
   baseOverallDamagePercent: 0
   baseAttackSpeedPercent: 0
   baseKnockbackPercent: 0
+--- !u!114 &428287330751475440
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6749948976806888920}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ad2d9e69ed6799848b9142e72d8a3fe3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerBuffManager
+  playerStats: {fileID: -8121379668949691851}
+  playerVitals: {fileID: -6301529088890053117}

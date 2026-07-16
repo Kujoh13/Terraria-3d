@@ -165,6 +165,16 @@ public class PlayerUIManager : MonoBehaviour
             craftingInterface.CloseCraftingInterface();
             Cursor.visible = false;
             Cursor.lockState = CursorLockMode.Locked;
+            if (dataInHand != null && dataInHand.itemId != -1 && dataInHand.itemQuantity > 0)
+            {
+                SlotData temp = inventoryUIManager.AddItem(dataInHand);
+                dataInHand = new SlotData(0, 0);
+                UpdateItemInHand();
+                if (temp != null && dataInHand.itemId != -1 && dataInHand.itemQuantity > 0)
+                {
+                    ItemDropManager.Instance.CreateItemDrop(temp.itemId, temp.itemQuantity, player.transform.position);
+                }
+            }
         }
     }
 
@@ -190,9 +200,9 @@ public class PlayerUIManager : MonoBehaviour
         projectileManager.UpdatePlayer(player.transform);
     }
 
-    public void AddItemToInventory(SlotData slotData)
+    public SlotData AddItemToInventory(SlotData slotData)
     {
-        inventoryUIManager.AddItem(slotData);
+        return inventoryUIManager.AddItem(slotData);
     }
 
     public void RemoveItemFromInventory(SlotData slotData)

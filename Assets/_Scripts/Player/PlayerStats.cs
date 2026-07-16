@@ -9,6 +9,8 @@ public class PlayerStats : MonoBehaviour
     [Header("Base Stats")]
     public int baseMaxHealth = 100;
     public int baseMaxMana = 100;
+    public int baseHealthRegen = 1;
+    public int baseManaRegen = 5;
 
     public int baseDefense = 0;
     public int baseCritChance = 0;
@@ -35,6 +37,9 @@ public class PlayerStats : MonoBehaviour
 
     public void AddModifier(StatModifier modifier)
     {
+        if (modifier.statType == StatType.None)
+            return;
+
         modifiers.Add(modifier);
         OnStatsChanged?.Invoke();
     }
@@ -73,6 +78,16 @@ public class PlayerStats : MonoBehaviour
     public int GetMaxMana()
     {
         return Mathf.RoundToInt(baseMaxMana + GetFlatStat(StatType.MaxMana));
+    }
+
+    public int GetHealthRegen()
+    {
+        return Mathf.RoundToInt(baseHealthRegen + GetFlatStat(StatType.HealthRegen));
+    }
+
+    public int GetManaRegen()
+    {
+        return Mathf.RoundToInt(baseManaRegen + GetFlatStat(StatType.ManaRegen));
     }
 
     public int GetDefense()
@@ -152,6 +167,8 @@ public class StatModifier
 
 public enum StatType
 {
+    None,
+
     MaxHealth,
     MaxMana,
     HealthRegen,

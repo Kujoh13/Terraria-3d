@@ -10,13 +10,16 @@ public class MobHealth : MonoBehaviour, IDamageable
     public float invincibilityTime = 0.1f;
 
     public event Action<int, int> OnHealthChange;
+    public event Action<int, bool> OnDamaged;
     public event Action OnDeath;
 
     private float lastHitTime;
     
-    void Awake()
+
+    private void Start()
     {
         currentHealth = maxHealth;
+        OnHealthChange?.Invoke(currentHealth, maxHealth);
     }
 
     public void TakeDamage(DamageInfo damageInfo)
@@ -34,6 +37,8 @@ public class MobHealth : MonoBehaviour, IDamageable
         ApplyKnockback(damageInfo);
 
         OnHealthChange?.Invoke(currentHealth, maxHealth);
+
+        OnDamaged?.Invoke(finalDamage, crit);
 
         if (currentHealth <= 0)
         {
