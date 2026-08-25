@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6ee825aaaf3bd0d4f94d4c878345884b, type: 3}
+  m_Name: DemonEyeAudio
+  m_EditorClassIdentifier: Assembly-CSharp::MobSoundData
+  idleSounds: []
+  attackSounds: []
+  hurtSounds:
+  - {fileID: 8300000, guid: 631fe30fc7bf7724b8918e2bead4d42f, type: 3}
+  deathSounds:
+  - {fileID: 8300000, guid: bf94574bc7f4aa947bb0ae0711ea9735, type: 3}
+  volume: 1

@@ -66,7 +66,7 @@ public abstract class Mob : MonoBehaviour
     {
         DamageInfo damageInfo = new DamageInfo();
         damageInfo.damage = contactDamage;
-        damageInfo.direction = transform.position - player.position;
+        damageInfo.direction = player.position - transform.position;
 
         return damageInfo;
     }

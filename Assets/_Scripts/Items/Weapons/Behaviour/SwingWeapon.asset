@@ -12,3 +12,4 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fa93aede4ed7b434cbf9b67d19fe8dda, type: 3}
   m_Name: SwingWeapon
   m_EditorClassIdentifier: Assembly-CSharp::SwingWeapon
+  swingAudio: {fileID: 8300000, guid: ad24f5f90cae7814a92a8bdee2379851, type: 3}

@@ -157,6 +157,8 @@ GameObject:
   - component: {fileID: -1895431281256760398}
   - component: {fileID: -8121379668949691851}
   - component: {fileID: 428287330751475440}
+  - component: {fileID: 8764322465305226827}
+  - component: {fileID: 4598194904559144228}
   m_Layer: 7
   m_Name: Player
   m_TagString: Player
@@ -272,22 +274,25 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f8e91ba514cd19641a114ae4aadec333, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerMovement
-  airState: 0
-  controller: {fileID: 0}
-  playerSpeed: 5
-  playerRunSpeed: 8
-  jumpHeight: 5
+  jumpVelocity: 7
   gravityValue: -9.81
-  pullSpeed: 15
+  groundedVerticalVelocity: -2
+  maxFallSpeed: 30
   knockbackForce: 5
-  upwardForce: 5
+  upwardKnockbackForce: 5
+  knockbackRecovery: 15
+  bootsEnabled: 1
+  controller: {fileID: 7184066002324463915}
+  playerInput: {fileID: 8144019744159999430}
+  playerStats: {fileID: -8121379668949691851}
   groundMask:
     serializedVersion: 2
     m_Bits: 64
   rayDistance: 1.1
   <IsGrounded>k__BackingField: 0
   wingsEnabled: 1
-  wingsLiftForce: 20
+  wingsVerticalSpeed: 20
+  wingsHorizontalSpeed: 5
   maxFlightTime: 1.8
 --- !u!114 &3910001097568650035
 MonoBehaviour:
@@ -302,15 +307,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Character
   playerName: Player
-  mainCamera: {fileID: 0}
-  playerInput: {fileID: 8144019744159999430}
-  playerMovement: {fileID: 2647980579813813366}
-  heldItemManager: {fileID: 4407609378698304446}
+  interactionRayLength: 5
   groundMask:
     serializedVersion: 2
     m_Bits: 64
-  grappleDistance: 10
-  pullSpeed: 15
+  mainCamera: {fileID: 0}
+  playerInput: {fileID: 8144019744159999430}
+  heldItemManager: {fileID: 4407609378698304446}
   world: {fileID: 0}
 --- !u!143 &7184066002324463915
 CharacterController:
@@ -504,6 +507,8 @@ MonoBehaviour:
   baseMaxMana: 100
   baseHealthRegen: 1
   baseManaRegen: 5
+  baseWalkSpeed: 5
+  baseRunSpeed: 8
   baseDefense: 0
   baseCritChance: 0
   baseMeleeDamagePercent: 0
@@ -527,3 +532,118 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PlayerBuffManager
   playerStats: {fileID: -8121379668949691851}
   playerVitals: {fileID: -6301529088890053117}
+--- !u!114 &8764322465305226827
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6749948976806888920}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ea52012dbd817594c8258ab785f34cfe, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerAudio
+  playerHurt:
+  - {fileID: 8300000, guid: 1b579743fbe9a2346aae3ed650f5d30e, type: 3}
+  - {fileID: 8300000, guid: 872251b347e447849ac078789d1e981b, type: 3}
+  - {fileID: 8300000, guid: 01847d6804babd64c957d95179f81c54, type: 3}
+  playerDeath:
+  - {fileID: 8300000, guid: e98520db4e4e4574193e0cb4c6a476b1, type: 3}
+--- !u!82 &4598194904559144228
+AudioSource:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6749948976806888920}
+  m_Enabled: 1
+  serializedVersion: 4
+  OutputAudioMixerGroup: {fileID: 3633132104331041840, guid: 3626dcc7d3c4be34ab386483e85aaddb, type: 2}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 0}
+  m_PlayOnAwake: 1
+  m_Volume: 1
+  m_Pitch: 1
+  Loop: 0
+  Mute: 0
+  Spatialize: 0
+  SpatializePostEffects: 0
+  Priority: 128
+  DopplerLevel: 1
+  MinDistance: 1
+  MaxDistance: 500
+  Pan2D: 0
+  rolloffMode: 0
+  BypassEffects: 0
+  BypassListenerEffects: 0
+  BypassReverbZones: 0
+  rolloffCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  panLevelCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  spreadCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  reverbZoneMixCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4

@@ -14,7 +14,12 @@ public class MobHealth : MonoBehaviour, IDamageable
     public event Action OnDeath;
 
     private float lastHitTime;
-    
+    private MobAudio mobAudio;
+
+    private void Awake()
+    {
+        mobAudio = GetComponent<MobAudio>();
+    }
 
     private void Start()
     {
@@ -39,6 +44,11 @@ public class MobHealth : MonoBehaviour, IDamageable
         OnHealthChange?.Invoke(currentHealth, maxHealth);
 
         OnDamaged?.Invoke(finalDamage, crit);
+
+        if (mobAudio != null)
+        {
+            mobAudio.PlayHurt();
+        }
 
         if (currentHealth <= 0)
         {
@@ -78,6 +88,10 @@ public class MobHealth : MonoBehaviour, IDamageable
     public void Die()
     {
         OnDeath?.Invoke();
+        if (mobAudio != null)
+        {
+            mobAudio.PlayDeath();
+        }
         Destroy(gameObject);
     }
 }

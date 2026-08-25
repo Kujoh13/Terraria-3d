@@ -23,6 +23,12 @@ public class PlayerUIManager : MonoBehaviour
     public float slotSize;
     public float slotSpriteSize;
 
+    [Header("Audio")]
+    public AudioClip uiOpen;
+    public AudioClip uiClose;
+    public AudioClip itemClick;
+    public AudioClip[] placeBlocks;
+
     [Header("Data in hand")]
     public SlotData dataInHand;
 
@@ -96,6 +102,7 @@ public class PlayerUIManager : MonoBehaviour
             }
         }
         inventoryUIManager.CheckCurrentItemClicked(clickedSlot);
+        SoundManager.Instance.PlayUI(itemClick);
     }
 
     public bool ExtractFromSlot(ItemSlot slot)
@@ -104,6 +111,7 @@ public class PlayerUIManager : MonoBehaviour
         {
             dataInHand = new SlotData(slot.GetData().itemId, 1);
             UpdateItemInHand();
+            SoundManager.Instance.PlayUI(itemClick);
             return true;
         }
         else
@@ -116,6 +124,7 @@ public class PlayerUIManager : MonoBehaviour
             {
                 dataInHand.itemQuantity++;
                 UpdateItemInHand();
+                SoundManager.Instance.PlayUI(itemClick);
                 return true;
             }
         }
@@ -143,7 +152,8 @@ public class PlayerUIManager : MonoBehaviour
 
     public void EquipItem(InventorySlot inventorySlot)
     {
-         equipableUIManager.EquipItem(inventorySlot);
+        equipableUIManager.EquipItem(inventorySlot);
+        SoundManager.Instance.PlayUI(itemClick);
     }
 
     private void TogglePlayerUI()
@@ -155,9 +165,11 @@ public class PlayerUIManager : MonoBehaviour
         {
             Cursor.visible = true;
             Cursor.lockState = CursorLockMode.None;
+            SoundManager.Instance.PlayUI(uiOpen);
         }
         else
         {
+            SoundManager.Instance.PlayUI(uiClose);
             if (currentStorage != null && storageUIManager.gameObject.activeSelf == true)
             {
                 CloseStorage();
@@ -202,6 +214,7 @@ public class PlayerUIManager : MonoBehaviour
 
     public SlotData AddItemToInventory(SlotData slotData)
     {
+        SoundManager.Instance.PlayUI(itemClick);
         return inventoryUIManager.AddItem(slotData);
     }
 
@@ -299,7 +312,7 @@ public class PlayerUIManager : MonoBehaviour
         RaycastHit hit;
         int itemId = inventoryUIManager.GetCurrentItemId();
         Item item = ItemDataManager.GetItemData(itemId);
-        if (Physics.Raycast(playerRay, out hit, Character.interactionRayLength, groundMask))
+        if (Physics.Raycast(playerRay, out hit, player.interactionRayLength, groundMask))
         {
             if (hit.collider.GetComponent<Storage>() != null)
             {
@@ -315,6 +328,7 @@ public class PlayerUIManager : MonoBehaviour
                 bool isStorage = (item is StorageItem);
                 world.PlaceBlock(hit, type, isStorage);
                 inventoryUIManager.PlaceBlock();
+                SoundManager.Instance.PlayRandomAtPosition(placeBlocks, hit.point);
             }
         }
     }

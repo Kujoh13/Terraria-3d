@@ -12,6 +12,9 @@ public class PlayerStats : MonoBehaviour
     public int baseHealthRegen = 1;
     public int baseManaRegen = 5;
 
+    public float baseWalkSpeed = 5f;
+    public float baseRunSpeed = 8f;
+
     public int baseDefense = 0;
     public int baseCritChance = 0;
 
@@ -93,6 +96,16 @@ public class PlayerStats : MonoBehaviour
     public int GetDefense()
     {
         return Mathf.RoundToInt(baseDefense + GetFlatStat(StatType.Defense));
+    }
+
+    public float GetWalkSpeed()
+    {
+        return baseWalkSpeed * (1f + GetFlatStat(StatType.MovementSpeedPercent) / 100f);
+    }
+
+    public float GetRunSpeed()
+    {
+        return baseRunSpeed * (1f + GetFlatStat(StatType.MovementSpeedPercent) / 100f);
     }
 
     public int GetCritChance()

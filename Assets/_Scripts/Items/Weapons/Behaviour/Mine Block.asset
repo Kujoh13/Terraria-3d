@@ -12,3 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6b0a4f40eda38164ba07a1d0b4bd37eb, type: 3}
   m_Name: Mine Block
   m_EditorClassIdentifier: Assembly-CSharp::MineBlock
+  mineAudio:
+  - {fileID: 8300000, guid: cdd682810466b104d920fd63f8cf6393, type: 3}
+  - {fileID: 8300000, guid: e473dc66421daa24d8ea8df67a9417d5, type: 3}
+  - {fileID: 8300000, guid: 9ad2fac3e86dc1b49bc71acfa0bf44bc, type: 3}

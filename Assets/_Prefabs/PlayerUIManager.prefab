@@ -2374,7 +2374,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0.25}
   m_AnchorMax: {x: 1, y: 0.75}
-  m_AnchoredPosition: {x: 0.0000038146973, y: 0}
+  m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: -9.999985, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!1 &6378683387789502439
@@ -2937,6 +2937,13 @@ MonoBehaviour:
   slotGap: 5
   slotSize: 60
   slotSpriteSize: 40
+  uiOpen: {fileID: 8300000, guid: 15d21d6ced486044e9cf77ed491a602f, type: 3}
+  uiClose: {fileID: 8300000, guid: 2e7f5ec61210be44eae99a352e35b203, type: 3}
+  itemClick: {fileID: 8300000, guid: 4d8aea810b7e86a4483a1cb8d1a6f606, type: 3}
+  placeBlocks:
+  - {fileID: 8300000, guid: cdd682810466b104d920fd63f8cf6393, type: 3}
+  - {fileID: 8300000, guid: e473dc66421daa24d8ea8df67a9417d5, type: 3}
+  - {fileID: 8300000, guid: 9ad2fac3e86dc1b49bc71acfa0bf44bc, type: 3}
   dataInHand:
     itemId: -1
     itemQuantity: 0

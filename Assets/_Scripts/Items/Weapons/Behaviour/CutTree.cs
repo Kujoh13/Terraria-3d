@@ -3,6 +3,7 @@ using UnityEngine;
 [CreateAssetMenu(menuName = "Tool Behaviours/Cut Tree")]
 public class CutTree : ToolBehaviour
 {
+    public AudioClip[] cutAudio;
     public override void Use(float range, int power, Camera camera, LayerMask groundMask, World world)
     {
         Ray playerRay = new Ray(camera.transform.position, camera.transform.forward);
@@ -25,6 +26,7 @@ public class CutTree : ToolBehaviour
                         world.RemoveBlock(hit, false);
                         ItemDropManager.Instance.CreateItemDrop(itemId, 1, hit.point);
                         Debug.Log("Chopped tree type of " + type);
+                        SoundManager.Instance.PlayRandomAtPosition(cutAudio, hit.point);
                     }
                 }
             }

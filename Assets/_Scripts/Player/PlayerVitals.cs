@@ -5,6 +5,7 @@ public class PlayerVitals : MonoBehaviour, IDamageable
 {
     [Header("References")]
     public PlayerStats playerStats;
+    public PlayerAudio playerAudio;
 
     [Header("Health")]
     public int currentHealth;
@@ -33,6 +34,9 @@ public class PlayerVitals : MonoBehaviour, IDamageable
     {
         if (playerStats == null)
             playerStats = GetComponent<PlayerStats>();
+
+        if (playerAudio == null)
+            playerAudio = GetComponent<PlayerAudio>();
 
         currentHealth = MaxHealth;
         currentMana = MaxMana;
@@ -164,8 +168,8 @@ public class PlayerVitals : MonoBehaviour, IDamageable
 
     public void TakeDamage(DamageInfo damageInfo)
     {
-        if (isDead)
-            return;
+        //if (isDead)
+        //    return;
 
         if (Time.time - lastHitTime < invincibilityTime)
             return;
@@ -176,6 +180,7 @@ public class PlayerVitals : MonoBehaviour, IDamageable
 
         currentHealth -= finalDamage;
         currentHealth = Mathf.Clamp(currentHealth, 0, MaxHealth);
+        playerAudio.PlayHurt();
 
         ApplyKnockback(damageInfo);
 
@@ -219,6 +224,8 @@ public class PlayerVitals : MonoBehaviour, IDamageable
         direction.Normalize();
 
         knockbackable.ApplyKnockback(direction, damageInfo.knockback);
+
+        Debug.Log("Player got hit");
     }
 
     public bool UseMana(int amount)
@@ -288,6 +295,8 @@ public class PlayerVitals : MonoBehaviour, IDamageable
         isDead = true;
 
         Debug.Log("Player died");
+
+        playerAudio.PlayDeath();
 
         OnPlayerDeath?.Invoke();
 

@@ -58,25 +58,31 @@ public class PlayerCamera : MonoBehaviour
 
     private void HandleHeadBob()
     {
-        if (playerInput.IsGrappling)
+        // Only bob while grounded.
+        if (!playerMovement.IsGrounded)
         {
             ResetBob();
             return;
         }
 
         velocity = characterController.velocity;
-
         velocity.y = 0f;
 
-        if (playerMovement.IsGrounded && velocity.magnitude > 0.1f)
+        if (velocity.magnitude > 0.1f)
         {
-            float speedMultiplier = playerInput.RunningPressed ? runMultiplier : 1f;
+            float speedMultiplier =
+                playerInput.RunningPressed ? runMultiplier : 1f;
+
             bobTimer += Time.deltaTime * bobSpeed * speedMultiplier;
 
             float y = Mathf.Sin(bobTimer) * bobAmount;
-            float x = Mathf.Cos(bobTimer * 0.5f) * bobAmount * 0.5f;
+            float x =
+                Mathf.Cos(bobTimer * 0.5f) *
+                bobAmount *
+                0.5f;
 
-            transform.localPosition = startLocalPos + new Vector3(x, y, 0f);
+            transform.localPosition =
+                startLocalPos + new Vector3(x, y, 0f);
         }
         else
         {

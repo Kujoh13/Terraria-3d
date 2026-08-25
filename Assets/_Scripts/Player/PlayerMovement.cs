@@ -1,64 +1,48 @@
-using TMPro;
 using UnityEngine;
 
 public class PlayerMovement : MonoBehaviour
 {
-    public enum AirControlState
-    {
-        Normal,
-        Wings,
-        Hook
-    }
+    [Header("Basic Stats")]
+    [SerializeField] private float jumpVelocity = 7f;
+    [SerializeField] private float gravityValue = -9.81f;
+    [SerializeField] private float groundedVerticalVelocity = -2f;
+    [SerializeField] private float maxFallSpeed = 30f;
+    [SerializeField] private float knockbackForce = 3f;
+    [SerializeField] private float upwardKnockbackForce = 10f;
+    [SerializeField] private float knockbackRecovery = 15f;
+    [SerializeField] private bool bootsEnabled = true;
 
-    public AirControlState airState = AirControlState.Normal;
+    [Header("References")]
+    [SerializeField] private CharacterController controller;
+    [SerializeField] private PlayerInput playerInput;
+    [SerializeField] private PlayerStats playerStats;
 
-    [SerializeField]
-    private CharacterController controller;
-
-    [SerializeField]
-    private float playerSpeed = 5.0f, playerRunSpeed = 8;
-
-    [SerializeField]
-    private float jumpHeight = 2.0f;
-
-    [SerializeField]
-    private float gravityValue = -9.81f;
-
-    [SerializeField]
-    private float pullSpeed = 15f;
-
-    [SerializeField]
-    private float knockbackForce = 3f;
-
-    [SerializeField]
-    private float upwardForce = 10f;
-
-    private Vector3 playerVelocity;
-
-    [Header("Grounded check parameters:")]
-    [SerializeField]
-    private LayerMask groundMask;
-    [SerializeField]
-    private float rayDistance = 1;
-    [field: SerializeField]
-    public bool IsGrounded {  get; private set; }
+    [Header("Grounded Check Parameters")]
+    [SerializeField] private LayerMask groundMask;
+    [SerializeField] private float rayDistance = 1f;
+    [field: SerializeField] public bool IsGrounded { get; private set; }
 
     [Header("Wings")]
-    [SerializeField]
-    private bool wingsEnabled = true;
-    [SerializeField]
-    private float wingsLiftForce = 20f;
-    [SerializeField]
-    private float maxFlightTime = 1.8f;
+    [SerializeField] private bool wingsEnabled = true;
+    [SerializeField] private float wingsVerticalSpeed = 20f;
+    [SerializeField] private float wingsHorizontalSpeed = 5f;
+    [SerializeField] private float maxFlightTime = 1.8f;
 
-    private float flightTime = 0f;
+    private float flightTime;
+    private float verticalVelocity;
     private bool hasJumped;
     private bool wingsActive;
 
+    private Vector3 horizontalVelocity;
+    private Vector3 knockbackVelocity;
 
     private void Awake()
     {
-        controller = GetComponent<CharacterController>();
+        if (controller == null)
+            controller = GetComponent<CharacterController>();
+
+        if (playerInput == null)
+            playerInput = GetComponent<PlayerInput>();
     }
 
     private void Start()
@@ -66,117 +50,149 @@ public class PlayerMovement : MonoBehaviour
         flightTime = maxFlightTime;
     }
 
+    private void Update()
+    {
+        IsGrounded = Physics.Raycast(transform.position, Vector3.down, rayDistance, groundMask);
+
+        if (IsGrounded)
+        {
+            hasJumped = false;
+            wingsActive = false;
+            flightTime = maxFlightTime;
+        }
+
+        HandleHorizontalMovement();
+        HandleVerticalMovement();
+
+        Vector3 finalVelocity = horizontalVelocity + Vector3.up * verticalVelocity + knockbackVelocity;
+
+        // One CharacterController.Move call per frame.
+        CollisionFlags collisionFlags = controller.Move(finalVelocity * Time.deltaTime);
+
+        ResolveVerticalCollisions(collisionFlags);
+        RecoverKnockback();
+    }
+
     private Vector3 GetMovementDirection(Vector3 movementInput)
     {
-        return transform.right * movementInput.x + transform.forward * movementInput.z;
+        Vector3 direction = transform.right * movementInput.x + transform.forward * movementInput.z;
+
+        // Prevent diagonal movement from being faster.
+        if (direction.sqrMagnitude > 1f)
+            direction.Normalize();
+
+        return direction;
     }
 
-    public void Walk(Vector3 movementInput, bool runningInput)
+    public void HandleHorizontalMovement()
     {
-        Vector3 movementDirection = GetMovementDirection(movementInput);
-        float speed = runningInput ? playerRunSpeed : playerSpeed;
-        controller.Move(speed * Time.deltaTime * movementDirection);
+        Vector3 movementDirection = GetMovementDirection(playerInput.MovementInput);
+
+        float speed;
+
+        if (IsGrounded)
+        {
+            speed = playerInput.RunningPressed && bootsEnabled ? playerStats.GetRunSpeed() : playerStats.GetWalkSpeed();
+        }
+        else
+        {
+            speed = wingsEnabled ? wingsHorizontalSpeed : playerStats.GetRunSpeed();
+        }
+
+        horizontalVelocity = movementDirection * speed;
     }
 
-    public void HandleGravity(bool jumpHeld, bool jumpPressedThisFrame)
+    public void HandleVerticalMovement()
     {
-        if (controller.isGrounded && playerVelocity.y < 0)
-            playerVelocity.y = 0f;
+        if (IsGrounded && verticalVelocity < 0f)
+            verticalVelocity = groundedVerticalVelocity;
 
-        ApplyGravityForce();
+        verticalVelocity += gravityValue * Time.deltaTime;
 
-        ApplyAirDrag();
+        HandleJumpAndWings();
 
-        HandleJumpAndWings(jumpHeld, jumpPressedThisFrame);
-
-        controller.Move(playerVelocity * Time.deltaTime);
+        verticalVelocity = Mathf.Max(
+            verticalVelocity,
+            -maxFallSpeed
+        );
     }
 
-    public void AddJumpForce()
+    public void HandleJumpAndWings()
     {
-        playerVelocity.y = jumpHeight;
-        Debug.Log("jump");
+        bool jumpStartThisFrame = playerInput.JumpStartThisFrame;
+        bool jumpPressedThisFrame = playerInput.JumpPressedThisFrame;
+
+        // Normal jump.
+        if (jumpStartThisFrame && IsGrounded)
+        {
+            verticalVelocity = jumpVelocity;
+            hasJumped = true;
+            wingsActive = false;
+            return;
+        }
+
+        // Press jump again in the air after a normal jump to start wings.
+        if (wingsEnabled && jumpStartThisFrame && !IsGrounded && hasJumped)
+        {
+            wingsActive = true;
+        }
+
+        if (wingsActive && jumpPressedThisFrame && flightTime > 0f)
+        {
+            verticalVelocity = Mathf.MoveTowards(verticalVelocity, wingsVerticalSpeed, wingsVerticalSpeed * Time.deltaTime);
+
+            flightTime -= Time.deltaTime;
+        }
+
+        if (!jumpPressedThisFrame || flightTime <= 0f)
+            wingsActive = false;
     }
 
     public void Knockback(Vector3 direction)
     {
         direction.y = 0f;
-        direction.Normalize();
-        playerVelocity.y = 0f;
-        playerVelocity += direction * knockbackForce + Vector3.up * upwardForce;
+
+        if (direction.sqrMagnitude > 0f)
+            direction.Normalize();
+
+        verticalVelocity = 0f;
+
+        knockbackVelocity += direction * knockbackForce + Vector3.up * upwardKnockbackForce;
     }
 
-    private void ApplyGravityForce()
+    private void RecoverKnockback()
     {
-        playerVelocity.y += gravityValue * Time.deltaTime;
-        playerVelocity.y = Mathf.Clamp(playerVelocity.y, gravityValue, 10f);
-        ///10: max value up
+        knockbackVelocity = Vector3.MoveTowards(knockbackVelocity, Vector3.zero, knockbackRecovery * Time.deltaTime);
     }
 
-    private void ApplyAirDrag()
+    private void ResolveVerticalCollisions(CollisionFlags collisionFlags)
     {
-        if (airState != AirControlState.Hook)
+        if ((collisionFlags & CollisionFlags.Above) != 0)
         {
-            playerVelocity.x *= 0.98f;
-            playerVelocity.z *= 0.98f;
+            if (verticalVelocity > 0f)
+                verticalVelocity = 0f;
+
+            if (knockbackVelocity.y > 0f)
+                knockbackVelocity.y = 0f;
+        }
+
+        if ((collisionFlags & CollisionFlags.Below) != 0)
+        {
+            if (verticalVelocity < 0f)
+                verticalVelocity = groundedVerticalVelocity;
+
+            if (knockbackVelocity.y < 0f)
+                knockbackVelocity.y = 0f;
         }
     }
 
-    public void HandleHook(Vector3 direction)
+    public void UpdateWings(float flightTime, float verticalSpeed, float horizontalSpeed)
     {
-        airState = AirControlState.Hook;
+        maxFlightTime = flightTime;
+        wingsVerticalSpeed = verticalSpeed;
+        wingsHorizontalSpeed = horizontalSpeed;
 
-        Vector3 hookDir = direction.normalized;
-
-        controller.Move(hookDir * pullSpeed * Time.deltaTime);
-    }
-
-    public void StopHook()
-    {
-        airState = AirControlState.Normal;
-    }
-
-    public void HandleJumpAndWings(bool isJumpHeld, bool jumpPressedThisFrame)
-    {
-
-        if (jumpPressedThisFrame && IsGrounded)
-        {
-            AddJumpForce();
-            hasJumped = true;
-            return;
-        }
-
-        // SECOND press (mid-air)
-        if (wingsEnabled && jumpPressedThisFrame && !IsGrounded && hasJumped)
-        {
-            wingsActive = true;
-        }
-
-        // Wing lift (while holding jump)
-        if (wingsActive && isJumpHeld && flightTime > 0f)
-        {
-            playerVelocity.y += wingsLiftForce * Time.deltaTime;
-            flightTime -= Time.deltaTime;
-        }
-
-    }
-
-    public void StopWings()
-    {
-        wingsActive = false;
-        airState = AirControlState.Hook;
-    }
-
-    private void Update()
-    {
-        IsGrounded = Physics.Raycast(transform.position, Vector3.down, rayDistance, groundMask);
-        if (IsGrounded)
-        {
-            airState = AirControlState.Normal;
-            wingsActive = false;
-            hasJumped = false;         
-            flightTime = maxFlightTime;
-        }
+        this.flightTime = Mathf.Min(this.flightTime, maxFlightTime);
     }
 
     private void OnDrawGizmos()

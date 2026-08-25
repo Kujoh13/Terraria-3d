@@ -3,16 +3,14 @@ using UnityEngine;
 
 public class PlayerInput : MonoBehaviour
 {
-    public event Action OnMouseLeftClick, OnMouseRightClick, OnStartGrapple, OnStopGrapple;
+    public event Action OnMouseLeftClick, OnMouseRightClick;
 
     public bool RunningPressed {  get; private set; }   
     public Vector3 MovementInput { get; private set; }
     public Vector2 MousePosition { get; private set; }
-    public bool IsJumping {  get; private set; }
     public bool JumpPressedThisFrame { get; private set; }
-
-    public bool IsGrappling { get; private set; }
-
+    public bool JumpStartThisFrame {  get; private set; }
+    public bool GrappleStartThisFrame { get; private set; }
 
     private void Update()
     {
@@ -21,26 +19,12 @@ public class PlayerInput : MonoBehaviour
         GetMovementInput();
         GetJumpInput();
         GetRunInput();
-        GetHookInput();
+        GetGrappleInput();
     }
 
-    private void GetHookInput()
+    private void GetGrappleInput()
     {
-        if (Input.GetKeyDown(KeyCode.E))
-        {
-            if (IsGrappling == false)
-            {
-                IsGrappling = true;
-                OnStartGrapple?.Invoke();
-                Debug.Log("grapple true");
-            }
-            else
-            {
-                IsGrappling = false;
-                OnStopGrapple?.Invoke();
-                Debug.Log("grapple false");
-            }
-        }
+        GrappleStartThisFrame = Input.GetKeyDown(KeyCode.E);
     }
 
     private void GetRunInput()
@@ -50,14 +34,8 @@ public class PlayerInput : MonoBehaviour
 
     private void GetJumpInput()
     {
-        JumpPressedThisFrame = Input.GetButtonDown("Jump");
-        IsJumping = Input.GetButton("Jump");
-        if (IsGrappling == true && JumpPressedThisFrame)
-        {
-            IsGrappling = false;
-            OnStopGrapple?.Invoke();
-            Debug.Log("grapple false");
-        }
+        JumpStartThisFrame = Input.GetButtonDown("Jump");
+        JumpPressedThisFrame = Input.GetButton("Jump");
     }
 
     private void GetMouseClick()

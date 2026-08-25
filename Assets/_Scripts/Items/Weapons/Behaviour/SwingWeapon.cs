@@ -3,6 +3,7 @@ using UnityEngine;
 [CreateAssetMenu(menuName = "Weapon Behaviours/Swing")]
 public class SwingWeapon : WeaponBehaviour
 {
+    public AudioClip swingAudio;
     public override void Use(WeaponItem weaponItem, PlayerStats playerStats, Camera camera, LayerMask groundMask, ProjectileManager projectileManager, int ammunitionId = -1)
     {
         float range = weaponItem.range;
@@ -12,6 +13,7 @@ public class SwingWeapon : WeaponBehaviour
         Debug.Log("hit " + hits.Length + " objects");
 
         DamageInfo damageInfo = PlayerDamageCalculator.GetFinalDamageInfo(weaponItem.weaponStat, playerStats);
+        SoundManager.Instance.PlayAtPosition(swingAudio, playerStats.transform.position);
 
         foreach (var hit in hits)
         {
@@ -20,7 +22,7 @@ public class SwingWeapon : WeaponBehaviour
             if (health != null && character == null)
             {
                 Debug.Log("Hit mob");
-                Vector3 direction = (hit.transform.position - camera.transform.position).normalized;
+                Vector3 direction = (camera.transform.position - hit.transform.position).normalized;
                 damageInfo.direction = direction;
                 health.TakeDamage(damageInfo);
             }
