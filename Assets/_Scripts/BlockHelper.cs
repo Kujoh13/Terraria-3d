@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.LightTransport;
 
 public static class BlockHelper
 {
@@ -62,29 +63,40 @@ public static class BlockHelper
 
         meshData.uvs.AddRange(FaceUVs(direction, blockType));
 
+        World world = chunk.worldReference;
+
         Vector3Int currentWorldPos = chunk.worldPosition + new Vector3Int(x, y, z);
 
         Vector3Int worldLightPosition = chunk.worldPosition + neighbourPosition;
 
-        byte lightLevel = WorldDataHelper.GetLight(chunk.worldReference, worldLightPosition);
+        // Read both lighting channels separately.
+        byte skyLight = WorldDataHelper.GetSkyLight(
+            world, worldLightPosition
+        );
+
+        byte blockLight = WorldDataHelper.GetBlockLight(
+            world, worldLightPosition
+        );
 
         // Transparent blocks should not become black just because the neighbor air has 0.
         if (blockType == BlockType.Water || blockType == BlockType.Forest_Tree_Leaf || blockType == BlockType.Jungle_Tree_Leaf)
         {
-            byte currentBlockLight = WorldDataHelper.GetLight(chunk.worldReference, currentWorldPos);
+            byte currentSkyLight = WorldDataHelper.GetSkyLight(world, currentWorldPos);
 
-            lightLevel = (byte)Mathf.Max(lightLevel, currentBlockLight);
+            byte currentBlockLight = WorldDataHelper.GetBlockLight(world, currentWorldPos);
+
+            skyLight = (byte)Mathf.Max(skyLight, currentSkyLight);
+
+            blockLight = (byte)Mathf.Max(blockLight, currentBlockLight);
         }
 
-        float light = GetFaceLight(direction) * (lightLevel / 15f);
+        float faceShade = GetFaceLight(direction);
 
-        // Optional: prevents fully black faces while torch lighting is not finished.
-        float minLight = 0.02f;
-        light = Mathf.Max(light, minLight);
-
-        light = Mathf.Clamp01(light);
-
-        meshData.AddQuadColors(new Color(light, light, light, 1f));
+        // R = Skylight
+        // G = Block light
+        // B = Directional face shading
+        // A = Alpha
+        meshData.AddQuadColors(new Color(skyLight / 15f, blockLight / 15f, faceShade, 1f));
 
         return meshData;
     }
